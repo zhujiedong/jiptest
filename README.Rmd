@@ -2,199 +2,245 @@
 output: github_document
 ---
 
-<!-- README.md is generated from README.Rmd. Please edit that file -->
+&lt;!-- README.md is generated from README.Rmd. Please edit that file --&gt;
 
-# Jiptest for LI-6800 induction data<img src="man/figures/logo.png" align="right" height="139" />
+# jiptest <img src="man/figures/logo.png" align="right" height="139"/>
 
-The purpose of the package are to help analysis the LI-6800 induction data with JIP test,The method of calculation are from:
+Fast and reproducible analysis of *OJIP* induction curves measured with the **LI-6800** portable photosynthesis system.  
+The package implements the **JIP-test** as described by:
 
-> Tsimilli-michael M. Revisiting JIP-test: Aneducative review on concepts, assumptions, approximations, definitions  and terminology[J].Photosynthetica,2019,57 (SI): 90-107.
+&gt; Tsimilli-Michael, M. (2019). Revisiting JIP-test: an educative review on concepts, assumptions, approximations, definitions and terminology. *Photosynthetica* **57**(SI): 90-107.
 
-**As I am not a scientist, so please use with caution, and check the `jip_comp.R` for the calculations. Any feedback will be appreciated. What I am sure to help is the `plot` method to help view the data quickly.**
+While the code is validated against the equations in the reference above, **always cross-verify results before scientific publication**. Issues, feature requests, and pull requests are warmly welcome.
 
-## install and load
 
-To install: 
+## Installation
 
-```{.r}
+Currently you can only install it from GitHub or gitee with:
+
+```r
+# Install devtools if not already installed
+if (!requireNamespace("devtools", quietly = TRUE)) {
+  install.packages("devtools")
+}
+
+# Install jiptest
 devtools::install_github("zhujiedong/jiptest")
+devtools::install_git("https://gitee.com/zhu_jie_dong/jiptest")
 ```
 
-To load:
+## Quick Workflow
+
+The package streamlines OJIP analysis into 5 intuitive steps:
+
+| Step                  | Function               | Purpose             |
+| --------------------- | ---------------------- | ------------------- |
+| 1. Read single file   | `read_induction()`     | tidy OJIP curve     |
+| 2. Read entire folder | `read_all_induction()` | bind many files     |
+| 3. Compute parameters | `jip_test()`           | run JIP-test        |
+| 4. Visualise          | `plot()`               | OJIP curve          |
+| 5. PCA                | `jip_pca()`            | ready-to-use matrix |
+
+## Data import
+### Single file
+
+mport a single OJIP Excel file (output from LI-6800) and return a tidy data frame:
 
 ```{r}
 library(jiptest)
+ojip_single = read_induction("inst/extdata/ojip/INDUCTION-4188-20201116-10_53_39.xlsx")
+knitr::kable(head(ojip_single[, c("SOURCE", "MILLI_SEC", "DC", "FLUOR")]))
 ```
 
-## Read the induction files
+### Batch Import (Entire Folder)
 
-There are 2 functions for this purpose, one is `read_induction`, it is meant to read a single induction excel file:
+Efficiently import all OJIP files in a folder (supports pattern to filter files):
 
 ```{r}
-#| message: false
-#| warning: flase
+all_data = ("inst/extdata/ojip")
+ojip_all = read_all_induction(all_data, pattern = "\\.xlsx$", verbose = TRUE)
 
-# list all the induction excel files here
-files <- list.files("inst/extdata/ojip", full.names = TRUE)
-ojip_file1 <- read_induction(files[1])
-
-knitr::kable(head(ojip_file1[,1:4]))
+# Check data structure
+cat("Number of samples:", length(unique(ojip_all$SOURCE)), "\n")
+cat("Total data rows:", nrow(ojip_all), "\n")
 ```
 
 
-Another one is a wrap of `read_induction`, just help to read all excel data in a folder, and in a so called tidy data form:
+## Run JIP-test
+
+The JIP-test calculates ~20 key chlorophyll fluorescence parameters (e.g., Fo, Fm, Fv/Fm, PI_ABS).
+
+- Default: Uses the DC (continuous) signal (higher signal-to-noise ratio).
+- Set use_PAM = TRUE to use the AC (PAM) signal instead.
 
 ```{r}
-all_files <- read_all_induction("inst/extdata/ojip")
-knitr::kable(rbind(head(all_files), tail(all_files)))
+# Calculate parameters for single sample (DC signal)
+params_single = jip_test(ojip_single, verbose = TRUE)
+
+# Calculate parameters for all samples (PAM signal)
+params_all_pam = jip_test(ojip_all, use_PAM = TRUE, verbose = TRUE)
+# Calculate parameters for all samples (continous signal)
+params_all= jip_test(ojip_all, verbose = TRUE)
+# View part of the parameters
+
+knitr::kable(
+  subset(
+    params_single, 
+    select = c(SOURCE, Fo, Fm, Fv, phi_Po, PI_ABS, PI_total)
+  )
+)
 ```
 
-## Calculation
+For a full list of calculated parameters and their definitions, see ?jip_test.
 
-The calculation is done by `jip_test` function, it has a parameter called `use_PAM`, the default value is FALSE, which means it will use the DC  (continuous fluorescence) data by default (recomended as it has high signal/noise ratio), else it will use the AC (PAM) fluorescence.
+## Visualization
 
+The `plot()` method generates publication-ready OJIP curves with flexible customization.
+Fluorescence data are automatically normalized to the range [0, 1] for easy comparison:
 
-```{r}
-#| message: false
-#| warning: flase
+$$F=\frac{Fm−Fo}{Ft−Fo}​$$
 
-ojip_data_pam <- jip_test(ojip_file1, use_PAM = TRUE) 
-ojip_data<- jip_test(ojip_file1) 
-knitr::kable(tail(ojip_data))
-```
+### Single measurement
 
-There is a column called `SOURCE`, which use the file name of each excel file to distinguish where these data come from.
-
-
-```{r}
-#| message: false
-
-all_data_continuous<- jip_test(all_files)
-all_data_pam <- jip_test(all_files, use_PAM = TRUE)
-```
-
-For most normalized calculated parameters, the differences between use_PAM or not are almost zero:
-
-```{r}
-cat(sprintf("difference value of %s are:\n %.3f\n", ojip_data$OJIP_PARAMETERS, ojip_data$VALUES - ojip_data_pam$VALUES))
-```
-
-
-## plot data
-
-It is helpful to view all the data through a plot, you can view an OJIP plot by the following ways:
-
-### To view one file
+Compare DC and PAM signals for a single sample:
 
 ```{r}
 #| layout-nrow: 1
-plot(ojip_file1, use_PAM = TRUE)
-plot(ojip_file1)
+plot(ojip_single, main = "OJIP Curve (DC Signal)")
+plot(ojip_single, use_PAM = TRUE, main = "OJIP Curve (PAM Signal)")
 ```
 
-### To view all files
+### Grouped Samples (Treatment Comparison)
+
+Assign samples to experimental groups and plot aggregated curves:Grouped Samples (Treatment Comparison)
+Assign samples to experimental groups and plot aggregated curves:
+```{r}
+list_data_source = unique(ojip_all$SOURCE)
+# Define groups (match order of unique samples)
+groups = c("2020_species", "2018_species", "2020_species", rep("2017_species", 4), rep("2024_species", 3))
+
+# Assign groups to data
+ojip_grouped = set_category_base(
+  df = ojip_all,
+  category = groups,
+  new_col_name = "SOURCE"  # Overwrite SOURCE with group names
+)
+
+# Plot grouped curves
+plot(ojip_grouped, main = "OJIP Curves by Treatment Group")
+
+# USE PAM signal
+# plot(ojip_grouped, use_PAM = TRUE, main = "OJIP Curves by Treatment Group")
+```
+
+### Customization Parameters
+
+All plotting functions support these flexible arguments:
+
+| Argument      | Type      | Meaning                                 |
+| ------------- | --------- | --------------------------------------- |
+| `use_PAM`     | logical   | `FALSE` = DC (default), `TRUE` = PAM    |
+| `legend_pos`  | character | “topleft”, “bottomright”, … or `c(x,y)` |
+| `col`         | vector    | Custom colours (recycled if needed)     |
+| `show_labels` | logical   | Print sample IDs next to curves         |
+| `alpha`       | numeric   | Transparency 0–1 (default 0.6)          |
+
+
+
+## Principal Component Analysis (PCA)
+
+Combine jip_test() and jip_pca() with FactoMineR/factoextra for dimensionality reduction and group comparison:
 
 ```{r}
-#| layout-nrow: 1
-plot(all_files, use_PAM = TRUE)
-plot(all_files)
+#| message: false
+#| warning: false
+
+library(FactoMineR)
+library(factoextra)
+library(ggplot2)  # Explicitly load ggplot2 for ggtitle()
+
+# 1. Calculate JIP parameters (DC signal = continuous)
+all_data_continuous = jip_test(ojip_all, use_PAM = FALSE, verbose = TRUE)
+
+# 2. Preprocess with jip_pca() - SOURCE = original file names
+pca_df = jip_pca(all_data_continuous)
+
+# 3. Verify original SOURCE names (matches your 7 samples)
+unique(pca_df$SOURCE)
+
+# 4. Define treatment groups 
+treatment = c("2020_species", "2018_species", "2020_species", rep("2017_species", 4), rep("2024_species", 3))
+
+
+# 5. Assign groups (use set_category_base())
+pca_df = set_category_base(
+  df = pca_df,
+  category = treatment,
+  new_col_name = "SOURCE"
+)
+
+# Verify groups 
+unique(pca_df$SOURCE)
+
+# 6. Run PCA (no changes)
+df = pca_df[, -1]  # Remove SOURCE column
+final_pca = PCA(df, graph = FALSE)
+
+# 7. Error-Free Plots (use ggtitle() instead of main=)
+# Scree Plot (fixed: no main argument)
+fviz_eig(final_pca, addlabels = TRUE) +
+  ggtitle("Scree Plot (Continuous Signal)") +
+  theme_minimal()
+
+# Variable Loadings Plot (fixed: no main argument)
+fviz_pca_var(final_pca) +
+  ggtitle("Variable Loadings (Continuous Signal)") +
+  theme_minimal()
+
+# Sample Scores Plot (fixed: no main argument)
+fviz_pca_ind(
+  final_pca,
+  repel = TRUE,
+  col.ind = pca_df$SOURCE,
+  palette = c("#E74C3C", "#3498DB", "#2ECC71", "#CDAD00"),  # 2017=Red, 2018=Blue, 2020=Green
+  legend.title = element_text("Treatment Group")  # Proper legend title formatting
+) +
+  ggtitle("Sample Scores (Continuous Signal)") +
+  theme_minimal()
 ```
 
-Similar to other functions with argument `use_PAM`, you can view the PAM data or the continuous data. The fluorecence data are normalized by:
+Full help: `?jiptest`
 
-$$
-F=\frac{Ft-Fo}{Fm-Fo}
-$$
-it will help the Y axis in a range of 0~1.
+## Citation
+If you use jiptest in a publication please cite:
 
+@misc{jiptest2025,
 
-Assume my example data (these excel file in the folder of ojip) contains flies of different treatments (actually they belong to different species that test in different years), we assume data from the same year (indicated by the file names) are the same treatment. we should change the column of `SOURCE` in the data file to assign what treatment they really belongs to, to substitute the excel file names when they are imported:
+  author = {Zhu, Jiedong},
 
-First we should check the file names of `SOURCE`:
+  title  = {jiptest: JIP-test analysis for LI-6800 OJIP curves},
 
+  year   = {2025},
 
-```{r}
-unique(all_files$SOURCE)
-```
+  url    = {https://github.com/zhujiedong/jiptest}
 
-Then we can use a function from `jiptest` called `sub_name` to help change the `SOURCE` column to different groups that indicate treatments/replications etc.
+}
 
-```{r}
-# use a short name that easy to distinguish
-rep_all <-
-  c('2020_species',
-    '2018_spices',
-    '2020_species',
-    rep('2017_spices', 3))
-df <- all_files
-df$SOURCE <- sub_name(df, rep_all)
-```
+Also cite the foundational JIP-test reference:
 
-```{r}
-#| layout-nrow: 1
-plot(all_files)
-plot(df)
-```
+@article{Strasser2000,
 
-It is more clear to use the 'real groups' between data files to view differences between treatments/replications.
+  title={The fluorescence transient as a tool to characterize and screen photosynthetic samples},
 
+  author={ Strasser, R. J.  and  Srivastava, A.  and  Tsimilli-Michael, M. },
 
-## PCA analysis
+  journal={Probing Photosynthesis Mechanisms Regulation & Adaptation},
 
-To help us analyse the results with PCA, a function called `jip_pca` can help us to have a quick view of all the data. There is only one parameter for the function, that is the returned data frame from `jiptest`, to get the data for PCA analysis use continuous light:
+  year={2000},
 
-```{r}
-library("FactoMineR")
-library("factoextra")
+}
 
-pca_df <- jip_pca(all_data_continuous)
-                  
-```
+## License
 
-We can also use the same method to group the imported data from the excel files:
-
-First we should check the file names of `SOURCE` (recommended in case the wrong sequense happend):
-
-
-```{r}
-pca_df$SOURCE
-```
-
-Then we can also use `sun_name` to help change the `SOURCE` column to different groups that indicate treatments/replications etc.
-
-```{r}
-# use a short name that easy to distinguish
-treatment <-
-  c('2020_species',
-    '2018_spices',
-    '2020_species',
-    rep('2017_spices', 3))
-
-pca_df$SOURCE <- sub_name(pca_df, treatment)
-pca_df$SOURCE
-```
-
-
-
-```{r}
-df <- pca_df[,-1]
-final_pca <- PCA(df, graph = FALSE)
-fviz_eig(final_pca, addlabels = TRUE)
-fviz_pca_var(final_pca)
-fviz_pca_ind(final_pca, repel = TRUE, col.ind= pca_df$SOURCE)
-
-```
-
-To use PAM:
-
-```{r}
-
-pca_df <- jip_pca(all_data_pam)
-
-df <- pca_df[,-1]
-final_pca <- PCA(df, graph = FALSE)
-fviz_eig(final_pca, addlabels = TRUE)
-fviz_pca_var(final_pca)
-fviz_pca_ind(final_pca, repel = TRUE, col.ind= pca_df$SOURCE)
-```
+MIT © Jiedong Zhu
 

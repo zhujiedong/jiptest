@@ -1,17 +1,19 @@
-Type: Package
 Package: jiptest
-Version: 1.0.0
-Title: Jip Test For LI-6800 
-Description: A tool for the jip test of li-6800 photosynthesis system.
-Authors@R: c(
-    person("Jiedong", "Zhu", , "zhujiedong@yeah.net", c("aut", "cre"))
-    )
-Encoding: UTF-8
-Depends: R (>= 3.5.0)
-Imports: openxlsx2, zoo, data.table
-LazyData: yes
+Title: What the Package Does (One Line, Title Case)
+Version: 0.0.0.9000
+Authors@R: 
+    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
+Description: What the package does (one paragraph).
 License: MIT + file LICENSE
-Packaged: 2024-04-14
-Author: Jiedong Zhu [aut, cre]
-Maintainer: Jiedong Zhu <zhujiedong@yeah.net>
-RoxygenNote: 7.3.1
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Imports:
+  openxlsx2,
+  data.table,
+  zoo,
+  litedown
+Suggests:
+  knitr,                   
+  testthat (>= 3.0.0)      
+Config/testthat/edition: 3

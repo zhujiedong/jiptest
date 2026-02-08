@@ -2,83 +2,133 @@
 % Please edit documentation in R/jiptest-method.R
 \name{plot.jip}
 \alias{plot.jip}
-\title{plot jip test data measured by LI-6800}
+\title{Plot JIP test data measured by LI-6800}
 \usage{
 \method{plot}{jip}(
   df,
-  alpha = 0.6,
   def_pch = 19,
-  col = NULL,
+  alpha = 0.6,
   leg_bty = "n",
   leg_cex = 0.6,
   leg_point_cex = 0.9,
   legend_pos = "topleft",
   xlim = NULL,
-  ylim = c(0, 1),
-  log = "x",
+  ylim = c(0, 1.1),
   xlab = "Time (ms)",
-  ylab = "Fluorescence signal",
+  ylab = "Normalized fluorescence signal",
+  col = NULL,
+  log = "x",
   xmark = c(expression(10^{
      -3
- }, 10^{
+ }), expression(10^{
      -2
- }, 10^{
+ }), expression(10^{
+   
      -1
- }, 10^{
+ }), expression(10^{
      0
- },
-    10^{
+ }), expression(10^{
      1
- }, 10^2, 10^3)),
+ }), expression(10^2),
+    expression(10^3)),
   xat = c(0.001, 0.01, 0.1, 1, 10, 100, 1000),
   use_PAM = FALSE,
   add_leg = TRUE,
   add_grid = TRUE,
+  grid_lty = 3,
+  grid_col = "gray80",
+  main = NULL,
+  main_cex = 1.2,
+  axis_cex = 0.9,
+  labs_cex = 1,
+  line_width = 0.5,
+  show_labels = FALSE,
+  label_cex = 0.7,
+  label_offset = 0.02,
   ...
 )
 }
 \arguments{
-\item{df}{files read by \code{read_induction} or \code{read_all_induction}}
+\item{df}{Data frame: files read by \code{read_induction} or \code{read_all_induction}}
 
-\item{alpha}{the transparent degree of colors in the plot}
+\item{def_pch}{Numeric/vector: Point character(s) for plotting (default: 19)}
 
-\item{def_pch}{the pch of default plot method}
+\item{alpha}{Numeric: Transparency degree of colors (0-1, default: 0.6)}
 
-\item{col}{inherited from plot.default}
+\item{leg_bty}{Character: Box type for legend ("n" = no box, "o" = box, default: "n")}
 
-\item{leg_bty}{bty in \code{legend}}
+\item{leg_cex}{Numeric: Text size of legend (default: 0.6)}
 
-\item{leg_cex}{text size of legend}
+\item{leg_point_cex}{Numeric: Point size in legend (default: 0.9)}
 
-\item{leg_point_cex}{point size of legend}
+\item{legend_pos}{Character/numeric: Legend position (default: "topleft").
+Can be "topleft", "topright", "bottomleft", "bottomright", "top", "bottom",
+"left", "right", "center" or a numeric vector of length 2 (x,y coordinates)}
 
-\item{legend_pos}{inherited from \code{legend} position}
+\item{xlim}{Numeric vector: Limits for the X axis (default: NULL, auto-calculated)}
 
-\item{xlim}{Limits for the Y axis, the default should be enough
-for most cases}
+\item{ylim}{Numeric vector: Limits for the Y axis (default: c(0, 1.1) for better visibility)}
 
-\item{ylim}{Limits for the Y axis, if left blank estimated from data}
+\item{xlab}{Character: X axis label (default: "Time (ms)")}
 
-\item{log}{inherited from plot.default}
+\item{ylab}{Character: Y axis label (default: "Normalized fluorescence signal")}
 
-\item{xlab}{inherited from plot.default}
+\item{col}{Character/vector: Custom colors for groups (default: NULL, uses palette.colors)}
 
-\item{ylab}{inherited from plot.default}
+\item{log}{Character: Logarithmic axis ("x" for X-axis only, default: "x";
+use "" for no log axis)}
 
-\item{xmark}{x tick marks values}
+\item{xmark}{Expression/numeric: X tick mark labels (default: scientific notation)}
 
-\item{xat}{at which the x axis tick marks are ploted}
+\item{xat}{Numeric: Positions for X axis tick marks (default: c(0.001, 0.01, 0.1, 1, 10, 100, 1000))}
 
-\item{use_PAM}{whether to use pam signal, default FALSE}
+\item{use_PAM}{Logical: Whether to use PAM signal (NORM_FLUOR) instead of DC signal (NORM_DC)
+(default: FALSE)}
 
-\item{add_leg}{defaut is true, add lengend directly}
+\item{add_leg}{Logical: Whether to add legend (default: TRUE)}
 
-\item{add_grid}{add grid lines in the plot if TRUE(default)}
+\item{add_grid}{Logical: Whether to add grid lines (default: TRUE)}
 
-\item{...}{other parameters in \code{plot}}
+\item{grid_lty}{Numeric: Grid line type (default: 3, dashed)}
+
+\item{grid_col}{Character: Grid line color (default: "gray80")}
+
+\item{main}{Character: Plot title (default: NULL)}
+
+\item{main_cex}{Numeric: Title size (default: 1.2)}
+
+\item{axis_cex}{Numeric: Axis text size (default: 0.9)}
+
+\item{labs_cex}{Numeric: Axis label size (default: 1.0)}
+
+\item{line_width}{Numeric: Line width for points (default: 0.5)}
+
+\item{show_labels}{Logical: Whether to show sample labels next to curves (default: FALSE)}
+
+\item{label_cex}{Numeric: Size of sample labels (default: 0.7)}
+
+\item{label_offset}{Numeric: Offset for sample labels (default: 0.02)}
+
+\item{...}{Additional parameters passed to \code{plot} and \code{legend}}
 }
 \description{
-{a quick way to preview the quality
-of measured data.graphical preview of all the data
-curves in log axis (BLUE > 1.2.2), use normalized signal}
+A enhanced function to visualize JIP test data with improved
+customization, better default settings, and clearer data presentation.
+Graphical preview of all data curves in log axis (BLUE > 1.2.2) with
+normalized signals.
+}
+\examples{
+\dontrun{
+# Basic plot
+plot.jip(df)
+
+# With custom colors and title
+plot.jip(df, col = c("red", "blue", "green"), main = "JIP Test Results")
+
+# Use PAM signal, show sample labels, change legend position
+plot.jip(df, use_PAM = TRUE, show_labels = TRUE, legend_pos = "bottomright")
+
+# Custom grid and axis settings
+plot.jip(df, grid_lty = 1, grid_col = "gray50", axis_cex = 1.0)
+}
 }

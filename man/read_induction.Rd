@@ -2,22 +2,58 @@
 % Please edit documentation in R/read_induction.R
 \name{read_induction}
 \alias{read_induction}
-\title{calculate the area under curve (BLUE > 1.2.2)}
+\title{Read and Preprocess LI-6800 Induction Curve Data}
 \usage{
-read_induction(path)
+read_induction(path, code_filter = 3:6)
 }
 \arguments{
-\item{path}{path of and excel file.}
+\item{path}{A character string. The full path or URL to the LI-6800 INDUCTION
+Excel file.}
+
+\item{code_filter}{A numeric vector. The values in the \code{CODE} column that
+should be retained. Defaults to \code{3:6}, which are typically the codes
+corresponding to the light-induced fluorescence transient.}
+}
+\value{
+A data frame of class \code{jip} containing the processed data. The
+data frame includes the following columns:
+\itemize{
+\item \code{EVENT_ID}, \code{TRACE_NO}, \code{SECS}, \code{FLUOR}, \code{DC}, \code{PFD}, \code{REDMODAVG}, \code{CODE}: Original columns from the Excel file.
+\item \code{SOURCE}: The filename (without extension) from which the data was read.
+\item \code{NORM_FLUOR}: The \code{FLUOR} values normalized to the range 0-1
+\item \code{NORM_DC}: The \code{DC} values normalized to the range 0-1
+\item \code{MILLI_SEC}: The time in milliseconds, converted from \code{SECS}.
+}
 }
 \description{
-read fluorescence files and keep the normal data
+This function reads an Excel file containing induction curve data from a
+LI-6800 instrument, filters for relevant data points, performs
+standardization, converts time units, and assigns a custom class \code{jip} to
+the resulting data frame for easy plotting and analysis.
 }
 \details{
-{read a single LI-6800 INDUCTION  EXCEL FILE}
+The function executes the following steps:
+\enumerate{
+\item \strong{Read File}: Uses \code{openxlsx2::read_xlsx} to read the Excel file.
+\item \strong{Add Source}: Creates a \code{SOURCE} column with the filename (without extension).
+\item \strong{Validate Columns}: Checks for the presence of essential columns (\code{CODE}, \code{SECS}, \code{FLUOR}, \code{DC}).
+\item \strong{Filter Rows}: Retains only rows where \code{CODE} is in \code{code_filter}. Issues a warning if no rows match.
+\item \strong{Normalize Signals}: Computes \code{NORM_FLUOR} and \code{NORM_DC} by scaling the signals to 0-1.
+\item \strong{Convert Time}: Converts time from seconds (\code{SECS}) to milliseconds (\code{MILLI_SEC}).
+\item \strong{Set Class}: Assigns the \code{jip} class to the data frame to enable specialized methods (e.g., \code{plot.jip}).
+}
 }
 \examples{
 \dontrun{
 library(jiptest)
-read_induction('df.xlsx')
+# Read a single induction curve file
+jip_data = read_induction("path/to/your/induction_file.xlsx")
+
+# Check the structure
+str(jip_data)
+
+# Since it has class 'jip', a custom plot function can be used
+plot(jip_data)
 }
+
 }

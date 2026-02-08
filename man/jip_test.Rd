@@ -2,26 +2,47 @@
 % Please edit documentation in R/jip_test.R
 \name{jip_test}
 \alias{jip_test}
-\title{apply jip test data analysis to the data measured by LI-6800}
+\title{Batch Calculate JIP-test Parameters}
 \usage{
-jip_test(df, use_PAM = FALSE)
+jip_test(df, use_PAM = FALSE, verbose = FALSE)
 }
 \arguments{
-\item{df}{dataframe that contains the induction data.}
+\item{df}{A data frame (typically the output of \code{read_all_induction}). It
+must contain the \code{SOURCE} column and all other columns required by the
+\code{jip_comp} function.}
 
-\item{use_PAM}{if TRUE use the PAM fluorescence signal, else use the continiuous signal}
+\item{use_PAM}{A logical value. If \code{TRUE}, the function uses the PAM
+fluorescence signal (\code{FLUOR} column) for calculations. If \code{FALSE} (the
+default), it uses the continuous DC signal (\code{DC} column).}
+
+\item{verbose}{A logical value. If \code{TRUE}, the function will print the name
+of each sample as it is being processed. Defaults to \code{FALSE}.}
+}
+\value{
+A data frame (or \code{data.table}) containing the JIP-test parameters
+for each sample. Each row represents a sample.
 }
 \description{
-return jip test parameters from the induction data measured by
-LI-6800.
-}
-\details{
-the aim is to quickly calculate all the jip test parameters in batch, as one usually
-take large number of data in one measurement.
+This function applies the JIP-test analysis to a combined data frame of
+induction curves. It splits the data by sample (as indicated by the \code{SOURCE}
+column), computes JIP parameters for each sample using \code{jip_comp}, and
+combines the results into a single data frame.
 }
 \examples{
 \dontrun{
 library(jiptest)
-jip_test('./ojip1_2_2', 'd:/testdata/')
+
+# Step 1: Read all induction files from a directory
+combined_data = read_all_induction("path/to/your/data_directory")
+
+# Step 2: Perform JIP-test analysis on all samples using the DC signal
+jip_results = jip_test(combined_data, use_PAM = FALSE)
+
+# View the results
+head(jip_results)
 }
+
+}
+\seealso{
+\code{\link{jip_comp}}, \code{\link{read_all_induction}}
 }

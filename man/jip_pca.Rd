@@ -2,14 +2,22 @@
 % Please edit documentation in R/jip_pca.R
 \name{jip_pca}
 \alias{jip_pca}
-\title{return the prcomp}
+\title{Preprocess JIP-Test Parameters for PCA
+Returns SOURCE (from jip_test() output) + clean numeric parameters (no NA/Inf)}
 \usage{
 jip_pca(jip_data)
 }
 \arguments{
-\item{jip_data}{data frame returned by \code{jip_test}}
+\item{jip_data}{Data frame from \code{jip_test()} (contains SOURCE and numeric parameters)}
+}
+\value{
+Data frame with:
+\itemize{
+\item First column: Original SOURCE (from your data files)
+\item Remaining columns: Numeric JIP parameters (no NA/Inf)
+}
 }
 \description{
-{help to tidy the \code{jiptest} result to be ready for
-PCA analysis }
+Preprocess JIP-Test Parameters for PCA
+Returns SOURCE (from jip_test() output) + clean numeric parameters (no NA/Inf)
 }

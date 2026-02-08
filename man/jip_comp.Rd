@@ -2,26 +2,33 @@
 % Please edit documentation in R/jip_comp.R
 \name{jip_comp}
 \alias{jip_comp}
-\title{compute the parameters of jip test}
+\title{JIP-test Parameter Calculation Core Function}
 \usage{
-jip_comp(df, use_PAM = FALSE)
+jip_comp(sample_data, use_PAM = FALSE)
 }
 \arguments{
-\item{df}{data for jip test}
+\item{sample_data}{Data frame from read_induction() containing at least columns:
+SOURCE, MILLI_SEC, DC, FLUOR}
 
-\item{use_PAM}{if TRUE use the PAM fluorescence signal, else use the continiuous signal}
+\item{use_PAM}{Logical indicating whether to use PAM fluorescence (FLUOR column)
+or continuous fluorescence (DC column, default)}
+}
+\value{
+Wide-format data frame with one row per sample and one column per JIP-test parameter,
+including:
+\itemize{
+\item Basic fluorescence values (F20us, F50us, F100us, F300us, FJ, FI, FP, Fo, Fm, Fv)
+\item Derived parameters (VJ, VI, MO, Sm, Ss, tFm, Area, ECo_RC, N, RC_ABS, gamma_RC)
+\item Quantum yields (phi_Po, phi_Eo, phi_Ro)
+\item Energy fluxes (ABS_RC, TRo_RC, ETo_RC, REo_RC)
+\item Performance indices (PI_ABS, PI_total)
+\item Probabilities (Psi_Eo, delta_Ro)
+}
 }
 \description{
-only functions to calulate the parameters of jip test
+This internal function computes the core JIP-test parameters from LI-6800 induction data,
+following the methodology described in:
+Tsimilli-Michael M. Revisiting JIP-test: An educative review on concepts, assumptions,
+approximations, definitions and terminology\link{J}. Photosynthetica, 2019, 57(SI): 90-107.
 }
-\details{
-provide core functions for jip_test, calculation based on Revisiting JIP-test: An educative review on concepts,
- assumptions, approximations, definitions and terminology
-}
-\examples{
-\dontrun{
-library(jiptest)
-jip_comp(data)
-}
-
-}
+\keyword{internal}

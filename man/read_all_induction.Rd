@@ -2,27 +2,27 @@
 % Please edit documentation in R/read_all_induction.R
 \name{read_all_induction}
 \alias{read_all_induction}
-\title{read all induction data in a file measured by LI-6800 (BLUE > 1.2.2)}
+\title{Batch Read LI-6800 Induction Excel Files}
 \usage{
-read_all_induction(file_dir)
+read_all_induction(
+  file_dir,
+  pattern = "\\\\.xlsx$",
+  recursive = FALSE,
+  verbose = TRUE
+)
 }
 \arguments{
-\item{file_dir}{is the file directory only contains all the measured
-data saved as .xlsx.}
+\item{file_dir}{Character: Path to directory containing induction Excel files}
+
+\item{pattern}{Character: Regular expression to match Excel files (default: "\\.xlsx$")}
+
+\item{recursive}{Logical: Whether to read files recursively (default: FALSE)}
+
+\item{verbose}{Logical: Whether to print progress messages (default: TRUE)}
+}
+\value{
+Tidy data frame with combined induction data (one row per time point per sample)
 }
 \description{
-use read_excel and a for loop to bombine all the data measured,
-only contain modulation fluorescence for now.
-}
-\details{
-the aim is to quickly import all data measured by LI-6800 to R for further use.
-data are imported by read_excel from package readxl, by a for loop, the data are
-all combine with rbind and we list the file name which the data come from.
-}
-\examples{
-\dontrun{
-library(jiptest)
-read_all_induction('./ojip')
-}
-
+Read all LI-6800 induction Excel files in a directory into a tidy data frame.
 }

@@ -2,25 +2,65 @@
 % Please edit documentation in R/area_cal.R
 \name{area_cal}
 \alias{area_cal}
-\title{calculate the area under curve (BLUE > 1.2.2)}
+\title{Calculate the Area Under the Fluorescence Rise Curve}
 \usage{
-area_cal(df, use_PAM = FALSE)
+area_cal(df, use_PAM = TRUE)
 }
 \arguments{
-\item{df}{data of a type dataframe.}
+\item{df}{A data frame. It must contain the columns: \code{MILLI_SEC} (time in
+milliseconds), \code{FLUOR} (PAM fluorescence signal), and \code{DC} (continuous
+fluorescence signal).}
 
-\item{use_PAM}{indicate to use PAM or continuous fluorescence signals}
+\item{use_PAM}{A logical value. If \code{TRUE} (default), the function uses the
+\code{FLUOR} column for calculations. If \code{FALSE}, it uses the \code{DC} column.}
+}
+\value{
+A numeric scalar representing the calculated area. Specifically, it
+returns the value of \code{a_total - auc}, where \code{a_total} is the area of the
+rectangle and \code{auc} is the area under the curve from the start to the peak.
 }
 \description{
-use a method similar method like trapezium intergration
+This function computes a specific area related to the fluorescence rise curve
+(from the OJIP test) using a trapezoidal integration method. It is designed
+for high-frequency data (e.g., 250Hz) and calculates the area between the
+actual curve and a rectangle defined by the minimum and maximum values of the
+signal and time (on a log scale).
 }
 \details{
-use Soto's answer as
- https://stackoverflow.com/questions/4954507/calculate-the-area-under-a-curve
+The calculation proceeds as follows:
+\enumerate{
+\item The time column (\code{MILLI_SEC}) is converted to a natural logarithm scale
+(\code{logs}).
+\item The function identifies the index of the peak value in the selected
+fluorescence signal column (\code{FLUOR} or \code{DC}).
+\item The data frame is truncated to include only the data points from the start
+up to and including the peak.
+\item The area under the truncated curve (\code{auc}) is computed using trapezoidal
+integration on the log-time scale.
+\item The area of a rectangle (\code{a_total}) is computed, with height equal to the
+difference between the maximum and minimum signal values, and width equal
+to the difference between the maximum and minimum log-time values.
+\item The result is the difference between \code{a_total} and \code{auc}.
 }
+}
+\section{Warning}{
+
+Ensure that your data frame \code{df} is sorted by time (\code{MILLI_SEC}) in ascending
+order. The function does not perform sorting and incorrect order will lead to
+invalid integration results.
+}
+
 \examples{
 \dontrun{
 library(jiptest)
-area_cal(df)
+# Load your data (ensure columns are named MILLI_SEC, FLUOR, DC)
+data = load_your_data_function("your_data_file.xlsx")
+
+# Calculate area using the PAM signal (FLUOR column)
+area_pam = area_cal(data, use_PAM = TRUE)
+
+# Calculate area using the DC signal (DC column)
+area_dc = area_cal(data, use_PAM = FALSE)
 }
+
 }

@@ -1,378 +1,379 @@
 
-<!-- README.md is generated from README.Rmd. Please edit that file -->
+\<!– README.md is generated from README.Rmd. Please edit that file –\>
 
-# Jiptest for LI-6800 induction data<img src="man/figures/logo.png" align="right" height="139" />
+# jiptest <img src="man/figures/logo.png" align="right" height="139"/>
 
-The purpose of the package are to help analysis the LI-6800 induction
-data with JIP test,The method of calculation are from:
+Fast and reproducible analysis of *OJIP* induction curves measured with
+the **LI-6800** portable photosynthesis system.  
+The package implements the **JIP-test** as described by:
 
-> Tsimilli-michael M. Revisiting JIP-test: Aneducative review on
-> concepts, assumptions, approximations, definitions and
-> terminology\[J\].Photosynthetica,2019,57 (SI): 90-107.
+\> Tsimilli-Michael, M. (2019). Revisiting JIP-test: an educative review
+on concepts, assumptions, approximations, definitions and terminology.
+*Photosynthetica* **57**(SI): 90-107.
 
-**As I am not a scientist, so please use with caution, and check the
-`jip_comp.R` for the calculations. Any feedback will be appreciated.
-What I am sure to help is the `plot` method to help view the data
-quickly.**
+While the code is validated against the equations in the reference
+above, **always cross-verify results before scientific publication**.
+Issues, feature requests, and pull requests are warmly welcome.
 
-## install and load
+## Installation
 
-To install:
+Currently you can only install it from GitHub or gitee with:
 
 ``` r
+# Install devtools if not already installed
+if (!requireNamespace("devtools", quietly = TRUE)) {
+  install.packages("devtools")
+}
+
+# Install jiptest
 devtools::install_github("zhujiedong/jiptest")
+devtools::install_git("https://gitee.com/zhu_jie_dong/jiptest")
 ```
 
-To load:
+## Quick Workflow
+
+The package streamlines OJIP analysis into 5 intuitive steps:
+
+| Step                   | Function               | Purpose             |
+|------------------------|------------------------|---------------------|
+| 1\. Read single file   | `read_induction()`     | tidy OJIP curve     |
+| 2\. Read entire folder | `read_all_induction()` | bind many files     |
+| 3\. Compute parameters | `jip_test()`           | run JIP-test        |
+| 4\. Visualise          | `plot()`               | OJIP curve          |
+| 5\. PCA                | `jip_pca()`            | ready-to-use matrix |
+
+## Data import
+
+### Single file
+
+mport a single OJIP Excel file (output from LI-6800) and return a tidy
+data frame:
 
 ``` r
 library(jiptest)
+ojip_single = read_induction("inst/extdata/ojip/INDUCTION-4188-20201116-10_53_39.xlsx")
+knitr::kable(head(ojip_single[, c("SOURCE", "MILLI_SEC", "DC", "FLUOR")]))
 ```
 
-## Read the induction files
+|     | SOURCE                           | MILLI_SEC |     DC | FLUOR |
+|:----|:---------------------------------|----------:|-------:|------:|
+| 7   | INDUCTION-4188-20201116-10_53_39 | 0.0020266 |  96040 |   621 |
+| 8   | INDUCTION-4188-20201116-10_53_39 | 0.0060797 |  98161 |   621 |
+| 9   | INDUCTION-4188-20201116-10_53_39 | 0.0101328 | 100331 |   620 |
+| 10  | INDUCTION-4188-20201116-10_53_39 | 0.0141859 | 102577 |   649 |
+| 11  | INDUCTION-4188-20201116-10_53_39 | 0.0180006 | 104849 |   629 |
+| 12  | INDUCTION-4188-20201116-10_53_39 | 0.0220537 | 107214 |   674 |
 
-There are 2 functions for this purpose, one is `read_induction`, it is
-meant to read a single induction excel file:
+### Batch Import (Entire Folder)
+
+Efficiently import all OJIP files in a folder (supports pattern to
+filter files):
 
 ``` r
-# list all the induction excel files here
-files <- list.files("inst/extdata/ojip", full.names = TRUE)
-ojip_file1 <- read_induction(files[1])
-
-knitr::kable(head(ojip_file1[,1:4]))
+all_data = ("inst/extdata/ojip")
+ojip_all = read_all_induction(all_data, pattern = "\\.xlsx$", verbose = TRUE)
 ```
 
-| EVENT_ID       | TRACE_NO |     SECS | FLUOR |
-|:---------------|:---------|---------:|------:|
-| MARGIN         | 5        | 1.90e-06 |   971 |
-| DURATION       | 1000     | 6.00e-06 |   971 |
-| Q_RED_SETPOINT | 15000    | 1.00e-05 |  1002 |
-| D_RED_PERCENT  | 90       | 1.41e-05 |  1118 |
-| FMAX           | 3390.12  | 1.81e-05 |  1185 |
-| QMAX           | 15481.4  | 2.19e-05 |  1071 |
+    ## Reading file: INDUCTION-18510-20240308-20_40_54.xlsx
 
-Another one is a wrap of `read_induction`, just help to read all excel
-data in a folder, and in a so called tidy data form:
+    ## Reading file: INDUCTION-18512-20240308-20_42_37.xlsx
+
+    ## Reading file: INDUCTION-18514-20240308-20_44_22.xlsx
+
+    ## Reading file: INDUCTION-26-20201026-16_07_50.xlsx
+
+    ## Reading file: INDUCTION-2896-20180802-09_27_02.xlsx
+
+    ## Reading file: INDUCTION-4188-20201116-10_53_39.xlsx
+
+    ## Reading file: INDUCTION-484-20171225-13_15_58.xlsx
+
+    ## Reading file: INDUCTION-485-20171225-14_12_14.xlsx
+
+    ## Reading file: INDUCTION-486-20171225-14_33_46.xlsx
+
+    ## Reading file: INDUCTION-487-20171225-14_33_46.xlsx
 
 ``` r
-all_files <- read_all_induction("inst/extdata/ojip")
+# Check data structure
+cat("Number of samples:", length(unique(ojip_all$SOURCE)), "\n")
 ```
 
-    ## New names:
-    ## New names:
-    ## New names:
-    ## New names:
-    ## New names:
-    ## New names:
-    ## • `` -> `...1`
-    ## • `` -> `...2`
-    ## • `` -> `...3`
-    ## • `` -> `...4`
-    ## • `` -> `...5`
-    ## • `` -> `...6`
-    ## • `` -> `...7`
-    ## • `` -> `...8`
-    ## • `` -> `...9`
+    ## Number of samples: 10
 
 ``` r
-knitr::kable(rbind(head(all_files), tail(all_files)))
+cat("Total data rows:", nrow(ojip_all), "\n")
 ```
 
-| EVENT_ID       | TRACE_NO |      SECS |   FLUOR |     DC |     PFD | REDMODAVG | CODE | SOURCE                          | NORM_FLUOR |   NORM_DC |   MILLI_SEC |
-|:---------------|:---------|----------:|--------:|-------:|--------:|----------:|-----:|:--------------------------------|-----------:|----------:|------------:|
-| MARGIN         | 5        | 0.0000019 |  971.00 | 163589 | 15474.2 |   24.9990 |    3 | INDUCTION-26-20201026-16_07_50  |  0.0000000 | 0.0000000 | 1.90740e-03 |
-| DURATION       | 1000     | 0.0000060 |  971.00 | 166127 | 15468.7 |   24.9990 |    3 | INDUCTION-26-20201026-16_07_50  |  0.0000000 | 0.0071962 | 5.96060e-03 |
-| Q_RED_SETPOINT | 15000    | 0.0000100 | 1002.00 | 168725 | 15468.3 |   24.9990 |    3 | INDUCTION-26-20201026-16_07_50  |  0.0128031 | 0.0145625 | 1.00137e-02 |
-| D_RED_PERCENT  | 90       | 0.0000141 | 1118.00 | 171303 | 15467.2 |   24.9990 |    3 | INDUCTION-26-20201026-16_07_50  |  0.0607117 | 0.0218721 | 1.40668e-02 |
-| FMAX           | 3390.12  | 0.0000181 | 1185.00 | 174013 | 15468.2 |   24.9990 |    3 | INDUCTION-26-20201026-16_07_50  |  0.0883830 | 0.0295560 | 1.81198e-02 |
-| QMAX           | 15481.4  | 0.0000219 | 1071.00 | 176819 | 15468.6 |   24.9990 |    3 | INDUCTION-26-20201026-16_07_50  |  0.0413005 | 0.0375121 | 2.19346e-02 |
-| NA             | NA       | 0.9800160 | 4129.87 | 635389 | 15117.4 |   24.9986 |    3 | INDUCTION-486-20171225-14_33_46 |  0.9706033 | 0.9751675 | 9.80016e+02 |
-| NA             | NA       | 0.9840160 | 4132.01 | 635327 | 15117.3 |   24.9986 |    3 | INDUCTION-486-20171225-14_33_46 |  0.9712629 | 0.9750420 | 9.84016e+02 |
-| NA             | NA       | 0.9880160 | 4127.78 | 635262 | 15117.1 |   24.9986 |    3 | INDUCTION-486-20171225-14_33_46 |  0.9699591 | 0.9749105 | 9.88016e+02 |
-| NA             | NA       | 0.9920160 | 4126.07 | 635200 | 15117.0 |   24.9986 |    3 | INDUCTION-486-20171225-14_33_46 |  0.9694320 | 0.9747850 | 9.92016e+02 |
-| NA             | NA       | 0.9960160 | 4127.87 | 635136 | 15116.9 |   24.9986 |    3 | INDUCTION-486-20171225-14_33_46 |  0.9699868 | 0.9746555 | 9.96016e+02 |
-| NA             | NA       | 1.0000200 | 4125.81 | 635077 | 15108.1 |   24.9986 |    3 | INDUCTION-486-20171225-14_33_46 |  0.9693518 | 0.9745361 | 1.00002e+03 |
+    ## Total data rows: 7212
 
-## Calculation
+## Run JIP-test
 
-The calculation is done by `jip_test` function, it has a parameter
-called `use_PAM`, the default value is FALSE, which means it will use
-the DC (continuous fluorescence) data by default (recomended as it has
-high signal/noise ratio), else it will use the AC (PAM) fluorescence.
+The JIP-test calculates ~20 key chlorophyll fluorescence parameters
+(e.g., Fo, Fm, Fv/Fm, PI_ABS).
+
+- Default: Uses the DC (continuous) signal (higher signal-to-noise
+  ratio).
+- Set use_PAM = TRUE to use the AC (PAM) signal instead.
 
 ``` r
-ojip_data_pam <- jip_test(ojip_file1, use_PAM = TRUE) 
-ojip_data<- jip_test(ojip_file1) 
-knitr::kable(tail(ojip_data))
+# Calculate parameters for single sample (DC signal)
+params_single = jip_test(ojip_single, verbose = TRUE)
 ```
 
-| OJIP_PARAMETERS |       VALUES | SOURCE                         |
-|:----------------|-------------:|:-------------------------------|
-| Sm              | 1.080540e+00 | INDUCTION-26-20201026-16_07_50 |
-| N               | 1.411901e+06 | INDUCTION-26-20201026-16_07_50 |
-| RC_ABS          | 5.000000e-07 | INDUCTION-26-20201026-16_07_50 |
-| gamma_RC        | 5.000000e-07 | INDUCTION-26-20201026-16_07_50 |
-| PI_ABS          | 9.000000e-07 | INDUCTION-26-20201026-16_07_50 |
-| PI_total        | 3.000000e-07 | INDUCTION-26-20201026-16_07_50 |
-
-There is a column called `SOURCE`, which use the file name of each excel
-file to distinguish where these data come from.
+    ## Processing sample: INDUCTION-4188-20201116-10_53_39
 
 ``` r
-all_data_continuous<- jip_test(all_files)
-all_data_pam <- jip_test(all_files, use_PAM = TRUE)
+# Calculate parameters for all samples (PAM signal)
+params_all_pam = jip_test(ojip_all, use_PAM = TRUE, verbose = TRUE)
 ```
 
-For most normalized calculated parameters, the differences between
-use_PAM or not are almost zero:
+    ## Processing sample: INDUCTION-18510-20240308-20_40_54
+
+    ## Processing sample: INDUCTION-18512-20240308-20_42_37
+
+    ## Processing sample: INDUCTION-18514-20240308-20_44_22
+
+    ## Processing sample: INDUCTION-26-20201026-16_07_50
+
+    ## Processing sample: INDUCTION-2896-20180802-09_27_02
+
+    ## Processing sample: INDUCTION-4188-20201116-10_53_39
+
+    ## Processing sample: INDUCTION-484-20171225-13_15_58
+
+    ## Processing sample: INDUCTION-485-20171225-14_12_14
+
+    ## Processing sample: INDUCTION-486-20171225-14_33_46
+
+    ## Processing sample: INDUCTION-487-20171225-14_33_46
+
+    ## Warning in jip_comp(sample_data, use_PAM = use_PAM): Insufficient data points
+    ## for area calculation in INDUCTION-487-20171225-14_33_46
 
 ``` r
-cat(sprintf("difference value of %s are:\n %.3f\n", ojip_data$OJIP_PARAMETERS, ojip_data$VALUES - ojip_data_pam$VALUES))
+# Calculate parameters for all samples (continous signal)
+params_all= jip_test(ojip_all, verbose = TRUE)
 ```
 
-    ## difference value of F20us are:
-    ##  172828.000
-    ##  difference value of F50us are:
-    ##  194769.000
-    ##  difference value of F100us are:
-    ##  226884.000
-    ##  difference value of F300us are:
-    ##  300152.000
-    ##  difference value of FJ are:
-    ##  352927.200
-    ##  difference value of FI are:
-    ##  473990.170
-    ##  difference value of FP are:
-    ##  512882.720
-    ##  difference value of Area are:
-    ##  365800.722
-    ##  difference value of FO are:
-    ##  172828.000
-    ##  difference value of FM are:
-    ##  512882.720
-    ##  difference value of FV are:
-    ##  340054.720
-    ##  difference value of VJ are:
-    ##  0.010
-    ##  difference value of VI are:
-    ##  0.012
-    ##  difference value of MO are:
-    ##  687656.186
-    ##  difference value of Ss are:
-    ##  -0.000
-    ##  difference value of phi_Po are:
-    ##  0.012
-    ##  difference value of phi_Eo are:
-    ##  -0.001
-    ##  difference value of phi_Ro are:
-    ##  -0.006
-    ##  difference value of Psi_Eo are:
-    ##  -0.010
-    ##  difference value of delta_Ro are:
-    ##  -0.019
-    ##  difference value of ABS_RC are:
-    ##  1958302.410
-    ##  difference value of TRo_RC are:
-    ##  1298402.787
-    ##  difference value of ETo_RC are:
-    ##  610746.601
-    ##  difference value of REo_RC are:
-    ##  148502.170
-    ##  difference value of ECo_RC are:
-    ##  -0.744
-    ##  difference value of Sm are:
-    ##  -0.744
-    ##  difference value of N are:
-    ##  1396831.593
-    ##  difference value of RC_ABS are:
-    ##  -0.000
-    ##  difference value of gamma_RC are:
-    ##  -0.000
-    ##  difference value of PI_ABS are:
-    ##  -0.000
-    ##  difference value of PI_total are:
-    ##  -0.000
+    ## Processing sample: INDUCTION-18510-20240308-20_40_54
 
-## plot data
+    ## Processing sample: INDUCTION-18512-20240308-20_42_37
 
-It is helpful to view all the data through a plot, you can view an OJIP
-plot by the following ways:
+    ## Processing sample: INDUCTION-18514-20240308-20_44_22
 
-### To view one file
+    ## Processing sample: INDUCTION-26-20201026-16_07_50
+
+    ## Processing sample: INDUCTION-2896-20180802-09_27_02
+
+    ## Processing sample: INDUCTION-4188-20201116-10_53_39
+
+    ## Processing sample: INDUCTION-484-20171225-13_15_58
+
+    ## Processing sample: INDUCTION-485-20171225-14_12_14
+
+    ## Processing sample: INDUCTION-486-20171225-14_33_46
+
+    ## Processing sample: INDUCTION-487-20171225-14_33_46
 
 ``` r
-plot(ojip_file1, use_PAM = TRUE)
+# View part of the parameters
+
+knitr::kable(
+  subset(
+    params_single, 
+    select = c(SOURCE, Fo, Fm, Fv, phi_Po, PI_ABS, PI_total)
+  )
+)
 ```
 
-![](README_files/figure-gfm/unnamed-chunk-7-1.png)<!-- -->
+| SOURCE | Fo | Fm | Fv | phi_Po | PI_ABS | PI_total |
+|:---|---:|---:|---:|---:|---:|---:|
+| INDUCTION-4188-20201116-10_53_39 | 104849 | 402308 | 297459 | 0.739381 | 0.584275 | 0.379135 |
+
+For a full list of calculated parameters and their definitions, see
+?jip_test.
+
+## Visualization
+
+The `plot()` method generates publication-ready OJIP curves with
+flexible customization. Fluorescence data are automatically normalized
+to the range \[0, 1\] for easy comparison:
+
+$$F=\frac{Fm−Fo}{Ft−Fo}​$$
+
+### Single measurement
+
+Compare DC and PAM signals for a single sample:
 
 ``` r
-plot(ojip_file1)
+plot(ojip_single, main = "OJIP Curve (DC Signal)")
 ```
 
-![](README_files/figure-gfm/unnamed-chunk-7-2.png)<!-- -->
-
-### To view all files
+![](README_files/figure-gfm/unnamed-chunk-4-1.png)<!-- -->
 
 ``` r
-plot(all_files, use_PAM = TRUE)
+plot(ojip_single, use_PAM = TRUE, main = "OJIP Curve (PAM Signal)")
 ```
 
-![](README_files/figure-gfm/unnamed-chunk-8-1.png)<!-- -->
+![](README_files/figure-gfm/unnamed-chunk-4-2.png)<!-- -->
+
+### Grouped Samples (Treatment Comparison)
+
+Assign samples to experimental groups and plot aggregated curves:Grouped
+Samples (Treatment Comparison) Assign samples to experimental groups and
+plot aggregated curves:
 
 ``` r
-plot(all_files)
+list_data_source = unique(ojip_all$SOURCE)
+# Define groups (match order of unique samples)
+groups = c("2020_species", "2018_species", "2020_species", rep("2017_species", 4), rep("2024_species", 3))
+
+# Assign groups to data
+ojip_grouped = set_category_base(
+  df = ojip_all,
+  category = groups,
+  new_col_name = "SOURCE"  # Overwrite SOURCE with group names
+)
+
+# Plot grouped curves
+plot(ojip_grouped, main = "OJIP Curves by Treatment Group")
 ```
 
-![](README_files/figure-gfm/unnamed-chunk-8-2.png)<!-- -->
-
-Similar to other functions with argument `use_PAM`, you can view the PAM
-data or the continuous data. The fluorecence data are normalized by:
-
-![F=\frac{Ft-Fo}{Fm-Fo}](https://latex.codecogs.com/png.image?%5Cdpi%7B110%7D&space;%5Cbg_white&space;F%3D%5Cfrac%7BFt-Fo%7D%7BFm-Fo%7D "F=\frac{Ft-Fo}{Fm-Fo}")
-
-it will help the Y axis in a range of 0\~1.
-
-Assume my example data (these excel file in the folder of ojip) contains
-flies of different treatments (actually they belong to different species
-that test in different years), we assume data from the same year
-(indicated by the file names) are the same treatment. we should change
-the column of `SOURCE` in the data file to assign what treatment they
-really belongs to, to substitute the excel file names when they are
-imported:
-
-First we should check the file names of `SOURCE`:
+![](README_files/figure-gfm/unnamed-chunk-5-1.png)<!-- -->
 
 ``` r
-unique(all_files$SOURCE)
+# USE PAM signal
+# plot(ojip_grouped, use_PAM = TRUE, main = "OJIP Curves by Treatment Group")
 ```
 
-    ## [1] "INDUCTION-26-20201026-16_07_50"   "INDUCTION-2896-20180802-09_27_02"
-    ## [3] "INDUCTION-4188-20201116-10_53_39" "INDUCTION-484-20171225-13_15_58" 
-    ## [5] "INDUCTION-485-20171225-14_12_14"  "INDUCTION-486-20171225-14_33_46"
+### Customization Parameters
 
-Then we can use a function from `jiptest` called `sub_name` to help
-change the `SOURCE` column to different groups that indicate
-treatments/replications etc.
+All plotting functions support these flexible arguments:
+
+| Argument      | Type      | Meaning                                 |
+|---------------|-----------|-----------------------------------------|
+| `use_PAM`     | logical   | `FALSE` = DC (default), `TRUE` = PAM    |
+| `legend_pos`  | character | “topleft”, “bottomright”, … or `c(x,y)` |
+| `col`         | vector    | Custom colours (recycled if needed)     |
+| `show_labels` | logical   | Print sample IDs next to curves         |
+| `alpha`       | numeric   | Transparency 0–1 (default 0.6)          |
+
+## Principal Component Analysis (PCA)
+
+Combine jip_test() and jip_pca() with FactoMineR/factoextra for
+dimensionality reduction and group comparison:
 
 ``` r
-# use a short name that easy to distinguish
-rep_all <-
-  c('2020_species',
-    '2018_spices',
-    '2020_species',
-    rep('2017_spices', 3))
-df <- all_files
-df$SOURCE <- sub_name(df, rep_all)
+library(FactoMineR)
+library(factoextra)
+library(ggplot2)  # Explicitly load ggplot2 for ggtitle()
+
+# 1. Calculate JIP parameters (DC signal = continuous)
+all_data_continuous = jip_test(ojip_all, use_PAM = FALSE, verbose = TRUE)
+
+# 2. Preprocess with jip_pca() - SOURCE = original file names
+pca_df = jip_pca(all_data_continuous)
+
+# 3. Verify original SOURCE names (matches your 7 samples)
+unique(pca_df$SOURCE)
 ```
+
+    ##  [1] "INDUCTION-18510-20240308-20_40_54" "INDUCTION-18512-20240308-20_42_37"
+    ##  [3] "INDUCTION-18514-20240308-20_44_22" "INDUCTION-26-20201026-16_07_50"   
+    ##  [5] "INDUCTION-2896-20180802-09_27_02"  "INDUCTION-4188-20201116-10_53_39" 
+    ##  [7] "INDUCTION-484-20171225-13_15_58"   "INDUCTION-485-20171225-14_12_14"  
+    ##  [9] "INDUCTION-486-20171225-14_33_46"   "INDUCTION-487-20171225-14_33_46"
 
 ``` r
-plot(all_files)
+# 4. Define treatment groups 
+treatment = c("2020_species", "2018_species", "2020_species", rep("2017_species", 4), rep("2024_species", 3))
+
+
+# 5. Assign groups (use set_category_base())
+pca_df = set_category_base(
+  df = pca_df,
+  category = treatment,
+  new_col_name = "SOURCE"
+)
+
+# Verify groups 
+unique(pca_df$SOURCE)
 ```
 
-![](README_files/figure-gfm/unnamed-chunk-11-1.png)<!-- -->
+    ## [1] "2020_species" "2018_species" "2017_species" "2024_species"
 
 ``` r
-plot(df)
+# 6. Run PCA (no changes)
+df = pca_df[, -1]  # Remove SOURCE column
+final_pca = PCA(df, graph = FALSE)
+
+# 7. Error-Free Plots (use ggtitle() instead of main=)
+# Scree Plot (fixed: no main argument)
+fviz_eig(final_pca, addlabels = TRUE) +
+  ggtitle("Scree Plot (Continuous Signal)") +
+  theme_minimal()
 ```
 
-![](README_files/figure-gfm/unnamed-chunk-11-2.png)<!-- -->
-
-It is more clear to use the ‘real groups’ between data files to view
-differences between treatments/replications.
-
-## PCA analysis
-
-To help us analyse the results with PCA, a function called `jip_pca` can
-help us to have a quick view of all the data. There is only one
-parameter for the function, that is the returned data frame from
-`jiptest`, to get the data for PCA analysis use continuous light:
+![](README_files/figure-gfm/unnamed-chunk-6-1.png)<!-- -->
 
 ``` r
-library("FactoMineR")
-library("factoextra")
+# Variable Loadings Plot (fixed: no main argument)
+fviz_pca_var(final_pca) +
+  ggtitle("Variable Loadings (Continuous Signal)") +
+  theme_minimal()
 ```
 
-    ## Loading required package: ggplot2
-
-    ## Welcome! Want to learn more? See two factoextra-related books at https://goo.gl/ve3WBa
+![](README_files/figure-gfm/unnamed-chunk-6-2.png)<!-- -->
 
 ``` r
-pca_df <- jip_pca(all_data_continuous)
+# Sample Scores Plot (fixed: no main argument)
+fviz_pca_ind(
+  final_pca,
+  repel = TRUE,
+  col.ind = pca_df$SOURCE,
+  palette = c("#E74C3C", "#3498DB", "#2ECC71", "#CDAD00"),  # 2017=Red, 2018=Blue, 2020=Green
+  legend.title = element_text("Treatment Group")  # Proper legend title formatting
+) +
+  ggtitle("Sample Scores (Continuous Signal)") +
+  theme_minimal()
 ```
 
-We can also use the same method to group the imported data from the
-excel files:
+![](README_files/figure-gfm/unnamed-chunk-6-3.png)<!-- -->
 
-First we should check the file names of `SOURCE` (recommended in case
-the wrong sequense happend):
+Full help: `?jiptest`
 
-``` r
-pca_df$SOURCE
-```
+## Citation
 
-    ## [1] "INDUCTION-26-20201026-16_07_50"   "INDUCTION-2896-20180802-09_27_02"
-    ## [3] "INDUCTION-4188-20201116-10_53_39" "INDUCTION-484-20171225-13_15_58" 
-    ## [5] "INDUCTION-485-20171225-14_12_14"  "INDUCTION-486-20171225-14_33_46"
+If you use jiptest in a publication please cite:
 
-Then we can also use `sun_name` to help change the `SOURCE` column to
-different groups that indicate treatments/replications etc.
+@misc{jiptest2025,
 
-``` r
-# use a short name that easy to distinguish
-treatment <-
-  c('2020_species',
-    '2018_spices',
-    '2020_species',
-    rep('2017_spices', 3))
+author = {Zhu, Jiedong},
 
-pca_df$SOURCE <- sub_name(pca_df, treatment)
-pca_df$SOURCE
-```
+title = {jiptest: JIP-test analysis for LI-6800 OJIP curves},
 
-    ## [1] "2020_species" "2018_spices"  "2020_species" "2017_spices"  "2017_spices" 
-    ## [6] "2017_spices"
+year = {2025},
 
-``` r
-df <- pca_df[,-1]
-final_pca <- PCA(df, graph = FALSE)
-fviz_eig(final_pca, addlabels = TRUE)
-```
+url = {<https://github.com/zhujiedong/jiptest>}
 
-![](README_files/figure-gfm/unnamed-chunk-15-1.png)<!-- -->
+}
 
-``` r
-fviz_pca_var(final_pca)
-```
+Also cite the foundational JIP-test reference:
 
-![](README_files/figure-gfm/unnamed-chunk-15-2.png)<!-- -->
+@article{Strasser2000,
 
-``` r
-fviz_pca_ind(final_pca, repel = TRUE, col.ind= pca_df$SOURCE)
-```
+title={The fluorescence transient as a tool to characterize and screen
+photosynthetic samples},
 
-![](README_files/figure-gfm/unnamed-chunk-15-3.png)<!-- -->
+author={ Strasser, R. J. and Srivastava, A. and Tsimilli-Michael, M. },
 
-To use PAM:
+journal={Probing Photosynthesis Mechanisms Regulation & Adaptation},
 
-``` r
-pca_df <- jip_pca(all_data_pam)
+year={2000},
 
-df <- pca_df[,-1]
-final_pca <- PCA(df, graph = FALSE)
-fviz_eig(final_pca, addlabels = TRUE)
-```
+}
 
-![](README_files/figure-gfm/unnamed-chunk-16-1.png)<!-- -->
+## License
 
-``` r
-fviz_pca_var(final_pca)
-```
-
-![](README_files/figure-gfm/unnamed-chunk-16-2.png)<!-- -->
-
-``` r
-fviz_pca_ind(final_pca, repel = TRUE, col.ind= pca_df$SOURCE)
-```
-
-![](README_files/figure-gfm/unnamed-chunk-16-3.png)<!-- -->
+MIT © Jiedong Zhu
