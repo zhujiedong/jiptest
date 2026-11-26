@@ -5,7 +5,7 @@
 #' Graphical preview of all data curves in log axis (BLUE > 1.2.2) with
 #' normalized signals.
 #'
-#' @param df Data frame: files read by \code{read_induction} or \code{read_all_induction}
+#' @param x Data frame: files read by \code{read_induction} or \code{read_all_induction}
 #' @param def_pch Numeric/vector: Point character(s) for plotting (default: 19)
 #' @param alpha Numeric: Transparency degree of colors (0-1, default: 0.6)
 #' @param legend_pos Character/numeric: Legend position (default: "topleft").
@@ -47,19 +47,19 @@
 #' @examples
 #' \dontrun{
 #' # Basic plot
-#' plot.jip(df)
+#' plot.jip(x)
 #'
 #' # With custom colors and title
-#' plot.jip(df, col = c("red", "blue", "green"), main = "JIP Test Results")
+#' plot.jip(x, col = c("red", "blue", "green"), main = "JIP Test Results")
 #'
 #' # Use PAM signal, show sample labels, change legend position
-#' plot.jip(df, use_PAM = TRUE, show_labels = TRUE, legend_pos = "bottomright")
+#' plot.jip(x, use_PAM = TRUE, show_labels = TRUE, legend_pos = "bottomright")
 #'
 #' # Custom grid and axis settings
-#' plot.jip(df, grid_lty = 1, grid_col = "gray50", axis_cex = 1.0)
+#' plot.jip(x, grid_lty = 1, grid_col = "gray50", axis_cex = 1.0)
 #' }
 
-plot.jip = function(df,
+plot.jip = function(x,
                      def_pch = 19,
                      alpha = 0.6,
                      leg_bty = "n",
@@ -93,8 +93,8 @@ plot.jip = function(df,
   # --------------------------
   # Input Validation
   # --------------------------
-  if (!is.data.frame(df)) {
-    stop("df must be a data frame from read_induction or read_all_induction")
+  if (!is.data.frame(x)) {
+    stop("x must be a data frame from read_induction or read_all_induction")
   }
   
   # Check required columns
@@ -102,23 +102,23 @@ plot.jip = function(df,
   signal_col = if (use_PAM) "NORM_FLUOR" else "NORM_DC"
   required_cols = c(required_cols, signal_col)
   
-  missing_cols = setdiff(required_cols, colnames(df))
+  missing_cols = setdiff(required_cols, colnames(x))
   if (length(missing_cols) > 0) {
     stop(paste("Data frame missing required columns:", paste(missing_cols, collapse = ", ")))
   }
   
   # Remove NA values
-  df = na.omit(df[, required_cols])
+  x = na.omit(x[, required_cols])
   
-  if (nrow(df) == 0) {
+  if (nrow(x) == 0) {
     stop("No valid data after removing NA values")
   }
 
   # --------------------------
   # Prepare Group Information
   # --------------------------
-  df$SOURCE = as.factor(df$SOURCE)
-  groups = levels(df$SOURCE)
+  x$SOURCE = as.factor(x$SOURCE)
+  groups = levels(x$SOURCE)
   n_groups = length(groups)
   
   # --------------------------
@@ -153,21 +153,21 @@ plot.jip = function(df,
   # --------------------------
   # X axis limits (ensure log-compatible)
   if (is.null(xlim)) {
-    x_min = min(df$MILLI_SEC, na.rm = TRUE)
-    x_max = max(df$MILLI_SEC, na.rm = TRUE)
+    x_min = min(x$MILLI_SEC, na.rm = TRUE)
+    x_max = max(x$MILLI_SEC, na.rm = TRUE)
     # Add small buffer for log scale
     xlim = c(x_min * 0.9, x_max * 1.1)
   } else {
     if (any(xlim <= 0) && log == "x") {
       warning("xlim contains non-positive values with log='x'. Adjusting to positive values.")
-      xlim[xlim <= 0] = min(df$MILLI_SEC[df$MILLI_SEC > 0], na.rm = TRUE) * 0.9
+      xlim[xlim <= 0] = min(x$MILLI_SEC[x$MILLI_SEC > 0], na.rm = TRUE) * 0.9
     }
   }
 
   # Y axis limits (auto-adjust if needed)
   if (is.null(ylim)) {
-    y_min = min(df[[signal_col]], na.rm = TRUE) * 0.9
-    y_max = max(df[[signal_col]], na.rm = TRUE) * 1.1
+    y_min = min(x[[signal_col]], na.rm = TRUE) * 0.9
+    y_max = max(x[[signal_col]], na.rm = TRUE) * 1.1
     ylim = c(max(y_min, 0), y_max)  # Ensure y >= 0
   }
 
@@ -190,15 +190,15 @@ plot.jip = function(df,
   # Create Base Plot
   # --------------------------
   plot(
-    x = df$MILLI_SEC,
-    y = df[[signal_col]],
+    x = x$MILLI_SEC,
+    y = x[[signal_col]],
     log = log,
     xlim = xlim,
     ylim = ylim,
     xlab = xlab,
     ylab = ylab,
-    col = col[df$SOURCE],
-    pch = pch_vec[df$SOURCE],
+    col = col[x$SOURCE],
+    pch = pch_vec[x$SOURCE],
     lwd = line_width,
     xaxt = "n",
     main = main,
@@ -221,7 +221,7 @@ plot.jip = function(df,
 
   # Add data points (plot group by group for better control)
   for (i in seq_along(groups)) {
-    group_data = df[df$SOURCE == groups[i], ]
+    group_data = x[x$SOURCE == groups[i], ]
     points(
       x = group_data$MILLI_SEC,
       y = group_data[[signal_col]],
@@ -278,7 +278,7 @@ plot.jip = function(df,
   # --------------------------
   if (show_labels) {
     for (i in seq_along(groups)) {
-      group_data = df[df$SOURCE == groups[i], ]
+      group_data = x[x$SOURCE == groups[i], ]
       # Place label at the last data point (or maximum time point)
       label_point = group_data[which.max(group_data$MILLI_SEC), ]
       text(
@@ -296,14 +296,15 @@ plot.jip = function(df,
   # --------------------------
   # Add Reference Lines (Optional)
   # --------------------------
-  # Add F0 reference line (dashed gray)
-  f0_values = tapply(df[[signal_col]], df$SOURCE, function(x) x[which.min(df$MILLI_SEC)])
-  if (length(unique(f0_values)) > 0) {
+  # Add F0 reference line (dashed gray): fluorescence at the earliest time per group
+  first_idx = tapply(seq_len(nrow(x)), x$SOURCE, function(ii) ii[which.min(x$MILLI_SEC[ii])])
+  f0_values = x[[signal_col]][first_idx]
+  if (all(is.finite(f0_values))) {
     abline(h = mean(f0_values), col = adjustcolor("gray50", alpha.f = 0.5), lty = 2, lwd = 0.8)
-    text(x = max(xlim), y = mean(f0_values), labels = "F0", 
+    text(x = max(xlim), y = mean(f0_values), labels = "F0",
          col = adjustcolor("gray50", alpha.f = 0.7), cex = 0.7, adj = 1)
   }
 
-  invisible(df)  # Return data frame invisibly for chaining
+  invisible(x)  # Return data frame invisibly for chaining
 }
 

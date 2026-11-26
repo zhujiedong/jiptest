@@ -9,27 +9,28 @@ find_time_index(time_vector, target_time, time_unit = "s")
 \arguments{
 \item{time_vector}{A numeric vector of time values.}
 
-\item{target_time}{A numeric scalar representing the target time to find.}
+\item{target_time}{A numeric scalar representing the target time in seconds.}
 
 \item{time_unit}{A character string specifying the unit of \code{time_vector}.
 Possible values are "s" (seconds, default), "ms" (milliseconds), or "us"
-(microseconds). This determines the conversion factor applied to
-\code{time_vector} before comparing to \code{target_time}.}
+(microseconds). The vector is converted to seconds before comparison.}
 }
 \value{
 An integer scalar representing the index of the closest time point in
-\code{time_vector}. If \code{time_vector} is empty, returns \code{NA_integer_}.
+\code{time_vector}. If \code{time_vector} is empty, returns \code{NA_integer_}. Ties are
+resolved to the earliest index (as in \code{\link[=which.min]{which.min()}}).
 }
 \description{
 This function takes a vector of time values and finds the index of the element
 that is closest to a specified target time.
 }
 \examples{
+# Time vector in milliseconds, target in seconds
+times_ms = c(1, 2, 3, 4)
+find_time_index(times_ms, target_time = 0.0026, time_unit = "ms") # returns 3
+
 # Time vector in seconds
 times_sec = c(0.001, 0.002, 0.003, 0.004)
-find_time_index(times_sec, target_time = 2.5, time_unit = "ms") # Should return 3
-
-# Time vector in milliseconds
-times_ms = c(1, 2, 3, 4)
-find_time_index(times_ms, target_time = 0.0025, time_unit = "s") # Should return 3
+find_time_index(times_sec, target_time = 0.0016) # returns 2 (default unit "s")
+find_time_index(times_sec, target_time = 0.0025) # tie: returns 2 (earliest)
 }

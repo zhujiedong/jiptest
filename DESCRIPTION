@@ -1,19 +1,24 @@
 Package: jiptest
-Title: What the Package Does (One Line, Title Case)
+Title: JIP-Test Analysis of OJIP Fluorescence Transients
 Version: 0.0.0.9000
-Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
-Description: What the package does (one paragraph).
+Authors@R:
+    person("Jiedong", "Zhu", , "zhujiedong@yeah.net", role = c("aut", "cre"))
+Description: Fast and reproducible analysis of OJIP induction curves
+    measured with the LI-6800 portable photosynthesis system. Reads
+    induction Excel files, computes JIP-test chlorophyll fluorescence
+    parameters (Tsimilli-Michael, 2019, Photosynthetica 57(SI): 90-107),
+    and provides plotting, batch processing and reporting tools.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
+RoxygenNote: 7.3.2
+Depends:
+    R (>= 4.1.0)
 Imports:
-  openxlsx2,
-  data.table,
-  zoo,
-  litedown
+    openxlsx2
 Suggests:
-  knitr,                   
-  testthat (>= 3.0.0)      
-Config/testthat/edition: 3
+    knitr,
+    litedown,
+    testit
+URL: https://github.com/zhujiedong/jiptest
+BugReports: https://github.com/zhujiedong/jiptest/issues

@@ -46,7 +46,7 @@ The package streamlines OJIP analysis into 5 intuitive steps:
 
 ### Single file
 
-mport a single OJIP Excel file (output from LI-6800) and return a tidy
+Import a single OJIP Excel file (output from LI-6800) and return a tidy
 data frame:
 
 ``` r
@@ -109,7 +109,7 @@ cat("Total data rows:", nrow(ojip_all), "\n")
 
 ## Run JIP-test
 
-The JIP-test calculates ~20 key chlorophyll fluorescence parameters
+TThe JIP-test calculates ~20 key chlorophyll fluorescence parameters
 (e.g., Fo, Fm, Fv/Fm, PI_ABS).
 
 - Default: Uses the DC (continuous) signal (higher signal-to-noise
@@ -187,8 +187,8 @@ knitr::kable(
 )
 ```
 
-| SOURCE | Fo | Fm | Fv | phi_Po | PI_ABS | PI_total |
-|:---|---:|---:|---:|---:|---:|---:|
+| SOURCE                           |     Fo |     Fm |     Fv |   phi_Po |   PI_ABS | PI_total |
+|:---------------------------------|-------:|-------:|-------:|---------:|---------:|---------:|
 | INDUCTION-4188-20201116-10_53_39 | 104849 | 402308 | 297459 | 0.739381 | 0.584275 | 0.379135 |
 
 For a full list of calculated parameters and their definitions, see
@@ -220,9 +220,7 @@ plot(ojip_single, use_PAM = TRUE, main = "OJIP Curve (PAM Signal)")
 
 ### Grouped Samples (Treatment Comparison)
 
-Assign samples to experimental groups and plot aggregated curves:Grouped
-Samples (Treatment Comparison) Assign samples to experimental groups and
-plot aggregated curves:
+Assign samples to experimental groups and plot aggregated curves:
 
 ``` r
 list_data_source = unique(ojip_all$SOURCE)
@@ -277,15 +275,7 @@ pca_df = jip_pca(all_data_continuous)
 
 # 3. Verify original SOURCE names (matches your 7 samples)
 unique(pca_df$SOURCE)
-```
 
-    ##  [1] "INDUCTION-18510-20240308-20_40_54" "INDUCTION-18512-20240308-20_42_37"
-    ##  [3] "INDUCTION-18514-20240308-20_44_22" "INDUCTION-26-20201026-16_07_50"   
-    ##  [5] "INDUCTION-2896-20180802-09_27_02"  "INDUCTION-4188-20201116-10_53_39" 
-    ##  [7] "INDUCTION-484-20171225-13_15_58"   "INDUCTION-485-20171225-14_12_14"  
-    ##  [9] "INDUCTION-486-20171225-14_33_46"   "INDUCTION-487-20171225-14_33_46"
-
-``` r
 # 4. Define treatment groups 
 treatment = c("2020_species", "2018_species", "2020_species", rep("2017_species", 4), rep("2024_species", 3))
 
@@ -299,11 +289,7 @@ pca_df = set_category_base(
 
 # Verify groups 
 unique(pca_df$SOURCE)
-```
 
-    ## [1] "2020_species" "2018_species" "2017_species" "2024_species"
-
-``` r
 # 6. Run PCA (no changes)
 df = pca_df[, -1]  # Remove SOURCE column
 final_pca = PCA(df, graph = FALSE)
@@ -313,20 +299,12 @@ final_pca = PCA(df, graph = FALSE)
 fviz_eig(final_pca, addlabels = TRUE) +
   ggtitle("Scree Plot (Continuous Signal)") +
   theme_minimal()
-```
 
-![](README_files/figure-gfm/unnamed-chunk-6-1.png)<!-- -->
-
-``` r
 # Variable Loadings Plot (fixed: no main argument)
 fviz_pca_var(final_pca) +
   ggtitle("Variable Loadings (Continuous Signal)") +
   theme_minimal()
-```
 
-![](README_files/figure-gfm/unnamed-chunk-6-2.png)<!-- -->
-
-``` r
 # Sample Scores Plot (fixed: no main argument)
 fviz_pca_ind(
   final_pca,
@@ -338,8 +316,6 @@ fviz_pca_ind(
   ggtitle("Sample Scores (Continuous Signal)") +
   theme_minimal()
 ```
-
-![](README_files/figure-gfm/unnamed-chunk-6-3.png)<!-- -->
 
 Full help: `?jiptest`
 

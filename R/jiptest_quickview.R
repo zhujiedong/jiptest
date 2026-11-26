@@ -43,7 +43,7 @@
 #' jiptest_quickview("data/induction", "output", groups = my_groups)
 #' }
 #'
-#' @importFrom stats aggregate setNames
+#' @importFrom stats setNames
 #' @importFrom utils write.csv
 
 jiptest_quickview <- function(input_dir, output_dir, groups = NULL) {

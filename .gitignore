@@ -2,4 +2,10 @@
 .Rhistory
 .RData
 .Ruserdata
+.httr-oauth
+.DS_Store
+.quarto
+inst/doc
+/.quarto/
+**/*.quarto_ipynb
 test-code

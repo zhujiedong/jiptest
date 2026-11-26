@@ -5,7 +5,7 @@
 \title{Plot JIP test data measured by LI-6800}
 \usage{
 \method{plot}{jip}(
-  df,
+  x,
   def_pch = 19,
   alpha = 0.6,
   leg_bty = "n",
@@ -49,7 +49,7 @@
 )
 }
 \arguments{
-\item{df}{Data frame: files read by \code{read_induction} or \code{read_all_induction}}
+\item{x}{Data frame: files read by \code{read_induction} or \code{read_all_induction}}
 
 \item{def_pch}{Numeric/vector: Point character(s) for plotting (default: 19)}
 
@@ -120,15 +120,15 @@ normalized signals.
 \examples{
 \dontrun{
 # Basic plot
-plot.jip(df)
+plot.jip(x)
 
 # With custom colors and title
-plot.jip(df, col = c("red", "blue", "green"), main = "JIP Test Results")
+plot.jip(x, col = c("red", "blue", "green"), main = "JIP Test Results")
 
 # Use PAM signal, show sample labels, change legend position
-plot.jip(df, use_PAM = TRUE, show_labels = TRUE, legend_pos = "bottomright")
+plot.jip(x, use_PAM = TRUE, show_labels = TRUE, legend_pos = "bottomright")
 
 # Custom grid and axis settings
-plot.jip(df, grid_lty = 1, grid_col = "gray50", axis_cex = 1.0)
+plot.jip(x, grid_lty = 1, grid_col = "gray50", axis_cex = 1.0)
 }
 }

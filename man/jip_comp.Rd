@@ -26,9 +26,11 @@ including:
 }
 }
 \description{
-This internal function computes the core JIP-test parameters from LI-6800 induction data,
+This function computes the core JIP-test parameters from LI-6800 induction data,
 following the methodology described in:
 Tsimilli-Michael M. Revisiting JIP-test: An educative review on concepts, assumptions,
-approximations, definitions and terminology\link{J}. Photosynthetica, 2019, 57(SI): 90-107.
+approximations, definitions and terminology[J]. Photosynthetica, 2019, 57(SI): 90-107.
 }
-\keyword{internal}
+\seealso{
+\code{\link[=jip_test]{jip_test()}}
+}

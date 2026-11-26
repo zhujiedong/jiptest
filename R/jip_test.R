@@ -14,7 +14,7 @@
 #' @param verbose A logical value. If `TRUE`, the function will print the name
 #'   of each sample as it is being processed. Defaults to `FALSE`.
 #'
-#' @return A data frame (or `data.table`) containing the JIP-test parameters
+#' @return A data frame containing the JIP-test parameters
 #'   for each sample. Each row represents a sample.
 #'
 #' @seealso \code{\link{jip_comp}}, \code{\link{read_all_induction}}
@@ -33,7 +33,6 @@
 #' head(jip_results)
 #' }
 #'
-#' @importFrom data.table rbindlist
 #' @export
 
 jip_test = function(df, use_PAM = FALSE, verbose = FALSE) {
@@ -67,12 +66,10 @@ jip_test = function(df, use_PAM = FALSE, verbose = FALSE) {
   })
 
   # Combine all results into a single data frame
-  if (length(list_df) > 0) {
-    ojip_data = data.table::rbindlist(list_df)
-    # Convert back to a regular data frame if preferred (optional)
-    # ojip_data = as.data.frame(ojip_data)
+  ojip_data = if (length(list_df) > 0) {
+    do.call(rbind, list_df)
   } else {
-    ojip_data = data.frame()
+    data.frame()
   }
 
   return(ojip_data)

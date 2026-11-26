@@ -50,7 +50,6 @@
 #' }
 #'
 #' @export
-#' @importFrom zoo rollmean
 
 area_cal = function(df, use_PAM = TRUE) {
   # Input validation
@@ -86,8 +85,9 @@ area_cal = function(df, use_PAM = TRUE) {
   # Calculate log(time)
   df_truncated$logs = log(df_truncated$MILLI_SEC)
   
-  # Calculate AUC using trapezoidal integration
-  auc = with(df_truncated, sum(diff(logs) * zoo::rollmean(get(signal_col), 2)))
+  # Calculate AUC using trapezoidal integration (base R)
+  signal = df_truncated[[signal_col]]
+  auc = sum(diff(df_truncated$logs) * (signal[-1] + signal[-length(signal)]) / 2)
   
   # Calculate the total rectangular area
   max_signal = max(df_truncated[[signal_col]])

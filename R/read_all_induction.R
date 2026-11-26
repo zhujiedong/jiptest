@@ -33,10 +33,8 @@ read_all_induction = function(
     if (verbose) {
       message(sprintf("Reading file: %s", basename(file)))
     }
-    # use read induction
+    # use read_induction(); SOURCE (file name without extension) is already set there
     df = read_induction(file)
-    # add a SOURCE colums to distinguish the data source(default file name)
-    df$SOURCE = tools::file_path_sans_ext(basename(file))
     df
   })
 

@@ -5,6 +5,7 @@
 #' @return Data frame with:
 #'   - First column: Original SOURCE (from your data files)
 #'   - Remaining columns: Numeric JIP parameters (no NA/Inf)
+#' @importFrom stats complete.cases
 #' @export
 jip_pca = function(jip_data) {
   # Force base R data frame (avoid data.table conflicts)
@@ -39,8 +40,8 @@ jip_pca = function(jip_data) {
   }
   
   # 4. Final validation (enough samples/variables for PCA)
-  if (nrow(numeric_data_clean) < 2) stop("Not enough samples left (need ≥2)")
-  if (ncol(numeric_data_clean) < 2) stop("Not enough numeric parameters (need ≥2)")
+  if (nrow(numeric_data_clean) < 2) stop("Not enough samples left (need at least 2)")
+  if (ncol(numeric_data_clean) < 2) stop("Not enough numeric parameters (need at least 2)")
   
   # 5. Combine SOURCE + clean numeric data 
   cbind(source_clean, numeric_data_clean)

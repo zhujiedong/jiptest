@@ -44,7 +44,7 @@ The package streamlines OJIP analysis into 5 intuitive steps:
 ## Data import
 ### Single file
 
-mport a single OJIP Excel file (output from LI-6800) and return a tidy data frame:
+Import a single OJIP Excel file (output from LI-6800) and return a tidy data frame:
 
 ```{r}
 library(jiptest)
@@ -68,7 +68,7 @@ cat("Total data rows:", nrow(ojip_all), "\n")
 
 ## Run JIP-test
 
-The JIP-test calculates ~20 key chlorophyll fluorescence parameters (e.g., Fo, Fm, Fv/Fm, PI_ABS).
+TThe JIP-test calculates ~20 key chlorophyll fluorescence parameters (e.g., Fo, Fm, Fv/Fm, PI_ABS).
 
 - Default: Uses the DC (continuous) signal (higher signal-to-noise ratio).
 - Set use_PAM = TRUE to use the AC (PAM) signal instead.
@@ -112,7 +112,6 @@ plot(ojip_single, use_PAM = TRUE, main = "OJIP Curve (PAM Signal)")
 
 ### Grouped Samples (Treatment Comparison)
 
-Assign samples to experimental groups and plot aggregated curves:Grouped Samples (Treatment Comparison)
 Assign samples to experimental groups and plot aggregated curves:
 ```{r}
 list_data_source = unique(ojip_all$SOURCE)
@@ -151,7 +150,7 @@ All plotting functions support these flexible arguments:
 
 Combine jip_test() and jip_pca() with FactoMineR/factoextra for dimensionality reduction and group comparison:
 
-```{r}
+```{r, eval = requireNamespace("FactoMineR", quietly = TRUE) && requireNamespace("factoextra", quietly = TRUE)}
 #| message: false
 #| warning: false
 

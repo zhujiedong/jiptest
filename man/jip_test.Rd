@@ -19,7 +19,7 @@ default), it uses the continuous DC signal (\code{DC} column).}
 of each sample as it is being processed. Defaults to \code{FALSE}.}
 }
 \value{
-A data frame (or \code{data.table}) containing the JIP-test parameters
+A data frame containing the JIP-test parameters
 for each sample. Each row represents a sample.
 }
 \description{
