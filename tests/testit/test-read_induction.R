@@ -21,10 +21,15 @@ if (length(xlsx_files) == 0) {
   # SOURCE is the file name without extension
   assert(d$SOURCE[1] %==% tools::file_path_sans_ext(basename(f)))
 
-  # normalization maps to [0, 1]
-  assert(all(d$NORM_FLUOR >= 0 & d$NORM_FLUOR <= 1, na.rm = TRUE))
-  assert(all(d$NORM_DC >= 0 & d$NORM_DC <= 1, na.rm = TRUE))
+  # normalization is relative variable fluorescence Vt = (Ft-Fo)/(Fm-Fo)
+  expected_vt = function(signal, time_ms) {
+    Fo = signal[which.min(abs(time_ms - 0.02))]
+    (signal - Fo) / (max(signal, na.rm = TRUE) - Fo)
+  }
+  assert(isTRUE(all.equal(d$NORM_FLUOR, expected_vt(d$FLUOR, d$MILLI_SEC))))
+  assert(isTRUE(all.equal(d$NORM_DC, expected_vt(d$DC, d$MILLI_SEC))))
   assert(max(d$NORM_FLUOR, na.rm = TRUE) == 1)
+  assert(max(d$NORM_DC, na.rm = TRUE) == 1)
 
   # unit conversion seconds -> milliseconds
   assert(isTRUE(all.equal(d$MILLI_SEC, d$SECS * 1000)))

@@ -16,8 +16,8 @@
 #'   \itemize{
 #'     \item `EVENT_ID`, `TRACE_NO`, `SECS`, `FLUOR`, `DC`, `PFD`, `REDMODAVG`, `CODE`: Original columns from the Excel file.
 #'     \item `SOURCE`: The filename (without extension) from which the data was read.
-#'     \item `NORM_FLUOR`: The `FLUOR` values normalized to the range 0-1
-#'     \item `NORM_DC`: The `DC` values normalized to the range 0-1
+#'     \item `NORM_FLUOR`: Relative variable fluorescence calculated from `FLUOR`
+#'     \item `NORM_DC`: Relative variable fluorescence calculated from `DC`
 #'     \item `MILLI_SEC`: The time in milliseconds, converted from `SECS`.
 #'   }
 #'
@@ -27,7 +27,10 @@
 #' 2.  **Add Source**: Creates a `SOURCE` column with the filename (without extension).
 #' 3.  **Validate Columns**: Checks for the presence of essential columns (`CODE`, `SECS`, `FLUOR`, `DC`).
 #' 4.  **Filter Rows**: Retains only rows where `CODE` is in `code_filter`. Issues a warning if no rows match.
-#' 5.  **Normalize Signals**: Computes `NORM_FLUOR` and `NORM_DC` by scaling the signals to 0-1.
+#' 5.  **Normalize Signals**: Computes relative variable fluorescence
+#'     \eqn{V_t=(F_t-F_o)/(F_m-F_o)}, using the observation closest to 20
+#'     microseconds as \eqn{F_o} and the maximum recorded signal as \eqn{F_m}.
+#'     Values are not clamped, so noisy points can fall slightly outside 0-1.
 #' 6.  **Convert Time**: Converts time from seconds (`SECS`) to milliseconds (`MILLI_SEC`).
 #' 7.  **Set Class**: Assigns the `jip` class to the data frame to enable specialized methods (e.g., `plot.jip`).
 #'
@@ -82,25 +85,32 @@ read_induction = function(path, code_filter = 3:6) {
   keep_columns = intersect(keep_columns, colnames(df_filtered))
   df_processed = df_filtered[, keep_columns]
   
-  # Normalize FLUOR and DC signals, with check for division by zero
-  range_fluor = range(df_processed$FLUOR, na.rm = TRUE)
-  df_processed$NORM_FLUOR = if (diff(range_fluor) == 0) {
-    warning("All FLUOR values are identical. NORM_FLUOR set to 0.")
-    0
-  } else {
-    (df_processed$FLUOR - range_fluor[1]) / diff(range_fluor)
-  }
-  
-  range_dc = range(df_processed$DC, na.rm = TRUE)
-  df_processed$NORM_DC = if (diff(range_dc) == 0) {
-    warning("All DC values are identical. NORM_DC set to 0.")
-    0
-  } else {
-    (df_processed$DC - range_dc[1]) / diff(range_dc)
-  }
-  
   # Convert time from seconds to milliseconds
   df_processed$MILLI_SEC = df_processed$SECS * 1000
+
+  normalise_vt = function(signal, signal_name) {
+    valid = is.finite(signal) & is.finite(df_processed$MILLI_SEC)
+    if (!any(valid)) {
+      warning("No finite ", signal_name, " values. NORM_", signal_name, " set to NA.")
+      return(rep(NA_real_, length(signal)))
+    }
+
+    time_valid = df_processed$MILLI_SEC[valid]
+    signal_valid = signal[valid]
+    Fo = signal_valid[which.min(abs(time_valid - 0.02))]
+    Fm = max(signal_valid)
+    Fv = Fm - Fo
+    if (Fv <= 0) {
+      warning("Non-positive variable fluorescence for ", signal_name,
+              ". NORM_", signal_name, " set to NA.")
+      return(rep(NA_real_, length(signal)))
+    }
+
+    (signal - Fo) / Fv
+  }
+
+  df_processed$NORM_FLUOR = normalise_vt(df_processed$FLUOR, "FLUOR")
+  df_processed$NORM_DC = normalise_vt(df_processed$DC, "DC")
   
   # Assign the 'jip' class
   class(df_processed) = c("jip", class(df_processed))

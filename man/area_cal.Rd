@@ -2,65 +2,57 @@
 % Please edit documentation in R/area_cal.R
 \name{area_cal}
 \alias{area_cal}
-\title{Calculate the Area Under the Fluorescence Rise Curve}
+\title{Calculate Areas Around the Fluorescence Rise Curve}
 \usage{
-area_cal(df, use_PAM = TRUE)
+area_cal(df, use_PAM = TRUE, type = c("lower", "upper"))
 }
 \arguments{
-\item{df}{A data frame. It must contain the columns: \code{MILLI_SEC} (time in
-milliseconds), \code{FLUOR} (PAM fluorescence signal), and \code{DC} (continuous
-fluorescence signal).}
+\item{df}{A data frame containing \code{MILLI_SEC} (time in milliseconds) and the
+selected fluorescence column (\code{FLUOR} or \code{DC}).}
 
-\item{use_PAM}{A logical value. If \code{TRUE} (default), the function uses the
-\code{FLUOR} column for calculations. If \code{FALSE}, it uses the \code{DC} column.}
+\item{use_PAM}{A logical value. If \code{TRUE} (default), use \code{FLUOR}; otherwise,
+use \code{DC}.}
+
+\item{type}{The area to return: \code{"lower"} for \eqn{\int F_t\,dt}, or
+\code{"upper"} for \eqn{\int (F_m-F_t)\,dt}.}
 }
 \value{
-A numeric scalar representing the calculated area. Specifically, it
-returns the value of \code{a_total - auc}, where \code{a_total} is the area of the
-rectangle and \code{auc} is the area under the curve from the start to the peak.
+A numeric scalar in fluorescence units x milliseconds.
 }
 \description{
-This function computes a specific area related to the fluorescence rise curve
-(from the OJIP test) using a trapezoidal integration method. It is designed
-for high-frequency data (e.g., 250Hz) and calculates the area between the
-actual curve and a rectangle defined by the minimum and maximum values of the
-signal and time (on a log scale).
+Calculates the area below the fluorescence curve and the complementary area
+between the curve and its maximum, using trapezoidal integration on the
+original linear time scale.
 }
 \details{
-The calculation proceeds as follows:
-\enumerate{
-\item The time column (\code{MILLI_SEC}) is converted to a natural logarithm scale
-(\code{logs}).
-\item The function identifies the index of the peak value in the selected
-fluorescence signal column (\code{FLUOR} or \code{DC}).
-\item The data frame is truncated to include only the data points from the start
-up to and including the peak.
-\item The area under the truncated curve (\code{auc}) is computed using trapezoidal
-integration on the log-time scale.
-\item The area of a rectangle (\code{a_total}) is computed, with height equal to the
-difference between the maximum and minimum signal values, and width equal
-to the difference between the maximum and minimum log-time values.
-\item The result is the difference between \code{a_total} and \code{auc}.
+Integration runs from time zero to the first occurrence of the maximum
+fluorescence. When the first record is after time zero, the fluorescence at
+20 microseconds is held constant back to time zero. The upper area is the
+standard JIP-test complementary area; the lower area is provided as a
+separate geometric quantity.
 }
-}
-\section{Warning}{
-
-Ensure that your data frame \code{df} is sorted by time (\code{MILLI_SEC}) in ascending
-order. The function does not perform sorting and incorrect order will lead to
-invalid integration results.
-}
-
 \examples{
-\dontrun{
-library(jiptest)
-# Load your data (ensure columns are named MILLI_SEC, FLUOR, DC)
-data = load_your_data_function("your_data_file.xlsx")
+df = data.frame(
+  MILLI_SEC = c(0, 1, 2),
+  FLUOR = c(100, 200, 300),
+  DC = c(100, 200, 300)
+)
+area_cal(df, type = "lower")
+area_cal(df, type = "upper")
 
-# Calculate area using the PAM signal (FLUOR column)
-area_pam = area_cal(data, use_PAM = TRUE)
-
-# Calculate area using the DC signal (DC column)
-area_dc = area_cal(data, use_PAM = FALSE)
 }
+\references{
+Tsimilli-Michael, M. (2020). Revisiting JIP-test: An educative review on
+concepts, assumptions, approximations, definitions and terminology.
+\emph{Photosynthetica}, 58(SI), 275-292.
+\doi{10.32615/ps.2019.150}
 
+Strasser, R. J., Tsimilli-Michael, M., and Srivastava, A. (2004). Analysis of
+the chlorophyll a fluorescence transient. In G. C. Papageorgiou and Govindjee
+(Eds.), \emph{Chlorophyll a Fluorescence: A Signature of Photosynthesis} (pp.
+321-362). Springer. \doi{10.1007/978-1-4020-3218-9_12}
+
+Kalaji, H. M., Schansker, G., Ladle, R. J., et al. (2014). Frequently asked
+questions about in vivo chlorophyll fluorescence: practical issues.
+\emph{Photosynthesis Research}, 122, 121-158. \doi{10.1007/s11120-014-0024-6}
 }

@@ -1,103 +1,119 @@
-#' Calculate the Area Under the Fluorescence Rise Curve
+#' Calculate Areas Around the Fluorescence Rise Curve
 #'
-#' This function computes a specific area related to the fluorescence rise curve
-#' (from the OJIP test) using a trapezoidal integration method. It is designed
-#' for high-frequency data (e.g., 250Hz) and calculates the area between the
-#' actual curve and a rectangle defined by the minimum and maximum values of the
-#' signal and time (on a log scale).
+#' Calculates the area below the fluorescence curve and the complementary area
+#' between the curve and its maximum, using trapezoidal integration on the
+#' original linear time scale.
 #'
-#' @param df A data frame. It must contain the columns: `MILLI_SEC` (time in
-#'   milliseconds), `FLUOR` (PAM fluorescence signal), and `DC` (continuous
-#'   fluorescence signal).
-#' @param use_PAM A logical value. If `TRUE` (default), the function uses the
-#'   `FLUOR` column for calculations. If `FALSE`, it uses the `DC` column.
+#' @param df A data frame containing `MILLI_SEC` (time in milliseconds) and the
+#'   selected fluorescence column (`FLUOR` or `DC`).
+#' @param use_PAM A logical value. If `TRUE` (default), use `FLUOR`; otherwise,
+#'   use `DC`.
+#' @param type The area to return: `"lower"` for \eqn{\int F_t\,dt}, or
+#'   `"upper"` for \eqn{\int (F_m-F_t)\,dt}.
 #'
-#' @return A numeric scalar representing the calculated area. Specifically, it
-#'   returns the value of `a_total - auc`, where `a_total` is the area of the
-#'   rectangle and `auc` is the area under the curve from the start to the peak.
+#' @return A numeric scalar in fluorescence units x milliseconds.
 #'
 #' @details
-#' The calculation proceeds as follows:
-#' 1.  The time column (`MILLI_SEC`) is converted to a natural logarithm scale
-#'     (`logs`).
-#' 2.  The function identifies the index of the peak value in the selected
-#'     fluorescence signal column (`FLUOR` or `DC`).
-#' 3.  The data frame is truncated to include only the data points from the start
-#'     up to and including the peak.
-#' 4.  The area under the truncated curve (`auc`) is computed using trapezoidal
-#'     integration on the log-time scale.
-#' 5.  The area of a rectangle (`a_total`) is computed, with height equal to the
-#'     difference between the maximum and minimum signal values, and width equal
-#'     to the difference between the maximum and minimum log-time values.
-#' 6.  The result is the difference between `a_total` and `auc`.
+#' Integration runs from time zero to the first occurrence of the maximum
+#' fluorescence. When the first record is after time zero, the fluorescence at
+#' 20 microseconds is held constant back to time zero. The upper area is the
+#' standard JIP-test complementary area; the lower area is provided as a
+#' separate geometric quantity.
 #'
-#' @section Warning:
-#' Ensure that your data frame `df` is sorted by time (`MILLI_SEC`) in ascending
-#' order. The function does not perform sorting and incorrect order will lead to
-#' invalid integration results.
+#' @references
+#' Tsimilli-Michael, M. (2020). Revisiting JIP-test: An educative review on
+#' concepts, assumptions, approximations, definitions and terminology.
+#' *Photosynthetica*, 58(SI), 275-292.
+#' \doi{10.32615/ps.2019.150}
+#'
+#' Strasser, R. J., Tsimilli-Michael, M., and Srivastava, A. (2004). Analysis of
+#' the chlorophyll a fluorescence transient. In G. C. Papageorgiou and Govindjee
+#' (Eds.), *Chlorophyll a Fluorescence: A Signature of Photosynthesis* (pp.
+#' 321-362). Springer. \doi{10.1007/978-1-4020-3218-9_12}
+#'
+#' Kalaji, H. M., Schansker, G., Ladle, R. J., et al. (2014). Frequently asked
+#' questions about in vivo chlorophyll fluorescence: practical issues.
+#' *Photosynthesis Research*, 122, 121-158. \doi{10.1007/s11120-014-0024-6}
 #'
 #' @examples
-#' \dontrun{
-#' library(jiptest)
-#' # Load your data (ensure columns are named MILLI_SEC, FLUOR, DC)
-#' data = load_your_data_function("your_data_file.xlsx")
-#'
-#' # Calculate area using the PAM signal (FLUOR column)
-#' area_pam = area_cal(data, use_PAM = TRUE)
-#'
-#' # Calculate area using the DC signal (DC column)
-#' area_dc = area_cal(data, use_PAM = FALSE)
-#' }
+#' df = data.frame(
+#'   MILLI_SEC = c(0, 1, 2),
+#'   FLUOR = c(100, 200, 300),
+#'   DC = c(100, 200, 300)
+#' )
+#' area_cal(df, type = "lower")
+#' area_cal(df, type = "upper")
 #'
 #' @export
 
-area_cal = function(df, use_PAM = TRUE) {
-  # Input validation
-  required_cols = c("MILLI_SEC", "FLUOR", "DC")
-  if (!all(required_cols %in% colnames(df))) {
-    missing_cols = setdiff(required_cols, colnames(df))
-    stop(paste("The input data frame is missing required columns:",
-               paste(missing_cols, collapse = ", ")))
+area_cal = function(df, use_PAM = TRUE, type = c("lower", "upper")) {
+  if (!is.data.frame(df)) {
+    stop("`df` must be a data frame.")
   }
-  
-  if (!is.logical(use_PAM) || length(use_PAM) != 1) {
+  if (!is.logical(use_PAM) || length(use_PAM) != 1 || is.na(use_PAM)) {
     stop("`use_PAM` must be a single logical value (TRUE or FALSE).")
   }
-  
-  # Select the appropriate signal column and calculate its peak index
-  if (use_PAM) {
-    signal_col = "FLUOR"
-  } else {
-    signal_col = "DC"
+  type = match.arg(type)
+
+  signal_col = if (use_PAM) "FLUOR" else "DC"
+  required_cols = c("MILLI_SEC", signal_col)
+  missing_cols = setdiff(required_cols, colnames(df))
+  if (length(missing_cols) > 0) {
+    stop("The input data frame is missing required columns: ",
+         paste(missing_cols, collapse = ", "))
   }
-  
-  signal_data = df[[signal_col]]
-  peak_index = which.max(signal_data)
-  
+
+  time_ms = df$MILLI_SEC
+  signal = df[[signal_col]]
+  valid = is.finite(time_ms) & is.finite(signal)
+  if (any(!valid)) {
+    warning("Removing ", sum(!valid), " rows with non-finite time or signal values.")
+    time_ms = time_ms[valid]
+    signal = signal[valid]
+  }
+  if (length(time_ms) < 2) {
+    stop("At least two finite observations are required.")
+  }
+  if (any(time_ms < 0)) {
+    stop("`MILLI_SEC` must not contain negative times.")
+  }
+
+  order_idx = order(time_ms)
+  time_ms = time_ms[order_idx]
+  signal = signal[order_idx]
+
+  peak_index = which.max(signal)
   if (peak_index == 1) {
-    warning("The peak of the ", signal_col, " signal is at the first data point. ",
-            "The calculated area may not be meaningful.")
+    warning("The peak of the ", signal_col,
+            " signal is at the first data point; the area is not meaningful.")
+    return(NA_real_)
   }
-  
-  # Truncate data to the region from start to peak
-  df_truncated = df[1:peak_index, , drop = FALSE]
-  
-  # Calculate log(time)
-  df_truncated$logs = log(df_truncated$MILLI_SEC)
-  
-  # Calculate AUC using trapezoidal integration (base R)
-  signal = df_truncated[[signal_col]]
-  auc = sum(diff(df_truncated$logs) * (signal[-1] + signal[-length(signal)]) / 2)
-  
-  # Calculate the total rectangular area
-  max_signal = max(df_truncated[[signal_col]])
-  min_signal = min(df_truncated[[signal_col]])
-  max_log_time = max(df_truncated$logs)
-  min_log_time = min(df_truncated$logs)
-  
-  a_total = (max_signal - min_signal) * (max_log_time - min_log_time)
-  
-  # Return the desired area
-  return(a_total - auc)
+
+  Fo = signal[which.min(abs(time_ms - 0.02))]
+  Fm = signal[peak_index]
+  areas = calculate_ojip_areas(time_ms, signal, Fo, Fm, time_ms[peak_index])
+
+  unname(areas[[if (type == "lower") "Area_lower" else "Area_upper"]])
 }
 
+calculate_ojip_areas = function(time_ms, signal, Fo, Fm, tFm) {
+  segment = which(time_ms <= tFm)
+  if (length(segment) < 2) {
+    return(c(Area_lower = NA_real_, Area_upper = NA_real_))
+  }
+
+  time_segment = time_ms[segment]
+  signal_segment = signal[segment]
+  if (time_segment[1] > 0) {
+    time_segment = c(0, time_segment)
+    signal_segment = c(Fo, signal_segment)
+  }
+
+  Area_lower = sum(
+    diff(time_segment) *
+      (signal_segment[-1] + signal_segment[-length(signal_segment)]) / 2
+  )
+  Area_upper = Fm * tFm - Area_lower
+
+  c(Area_lower = Area_lower, Area_upper = Area_upper)
+}

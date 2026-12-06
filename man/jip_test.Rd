@@ -4,7 +4,7 @@
 \alias{jip_test}
 \title{Batch Calculate JIP-test Parameters}
 \usage{
-jip_test(df, use_PAM = FALSE, verbose = FALSE)
+jip_test(df, use_PAM = FALSE, verbose = FALSE, anchor_tolerance = 0.25)
 }
 \arguments{
 \item{df}{A data frame (typically the output of \code{read_all_induction}). It
@@ -17,6 +17,9 @@ default), it uses the continuous DC signal (\code{DC} column).}
 
 \item{verbose}{A logical value. If \code{TRUE}, the function will print the name
 of each sample as it is being processed. Defaults to \code{FALSE}.}
+
+\item{anchor_tolerance}{Maximum relative time difference accepted when
+locating OJIP characteristic points. Passed to \code{\link[=jip_comp]{jip_comp()}}.}
 }
 \value{
 A data frame containing the JIP-test parameters

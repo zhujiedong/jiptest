@@ -4,7 +4,7 @@
 \alias{jip_comp}
 \title{JIP-test Parameter Calculation Core Function}
 \usage{
-jip_comp(sample_data, use_PAM = FALSE)
+jip_comp(sample_data, use_PAM = FALSE, anchor_tolerance = 0.25)
 }
 \arguments{
 \item{sample_data}{Data frame from read_induction() containing at least columns:
@@ -12,13 +12,18 @@ SOURCE, MILLI_SEC, DC, FLUOR}
 
 \item{use_PAM}{Logical indicating whether to use PAM fluorescence (FLUOR column)
 or continuous fluorescence (DC column, default)}
+
+\item{anchor_tolerance}{Maximum relative difference between a target time and
+its closest observation. The default is 0.25 (25\%). Targets outside this
+tolerance return \code{NA} with a warning. Use \code{Inf} to disable the check.}
 }
 \value{
 Wide-format data frame with one row per sample and one column per JIP-test parameter,
 including:
 \itemize{
 \item Basic fluorescence values (F20us, F50us, F100us, F300us, FJ, FI, FP, Fo, Fm, Fv)
-\item Derived parameters (VJ, VI, MO, Sm, Ss, tFm, Area, ECo_RC, N, RC_ABS, gamma_RC)
+\item Derived parameters (VJ, VI, MO, Sm, Ss, tFm, Area_lower, Area_upper,
+ECo_RC, N, RC_ABS, gamma_RC)
 \item Quantum yields (phi_Po, phi_Eo, phi_Ro)
 \item Energy fluxes (ABS_RC, TRo_RC, ETo_RC, REo_RC)
 \item Performance indices (PI_ABS, PI_total)
@@ -27,9 +32,23 @@ including:
 }
 \description{
 This function computes the core JIP-test parameters from LI-6800 induction data,
-following the methodology described in:
-Tsimilli-Michael M. Revisiting JIP-test: An educative review on concepts, assumptions,
-approximations, definitions and terminology[J]. Photosynthetica, 2019, 57(SI): 90-107.
+following the standard JIP-test definitions. Both the area below the curve
+and the complementary area between the curve and Fm are returned. Standard
+JIP-test parameters derived from Area use the complementary (upper) area.
+}
+\references{
+Tsimilli-Michael, M. (2020). Revisiting JIP-test: An educative review on
+concepts, assumptions, approximations, definitions and terminology.
+\emph{Photosynthetica}, 58(SI), 275-292. \doi{10.32615/ps.2019.150}
+
+Strasser, R. J., Tsimilli-Michael, M., and Srivastava, A. (2004). Analysis of
+the chlorophyll a fluorescence transient. In G. C. Papageorgiou and Govindjee
+(Eds.), \emph{Chlorophyll a Fluorescence: A Signature of Photosynthesis} (pp.
+321-362). Springer. \doi{10.1007/978-1-4020-3218-9_12}
+
+Kalaji, H. M., Schansker, G., Ladle, R. J., et al. (2014). Frequently asked
+questions about in vivo chlorophyll fluorescence: practical issues.
+\emph{Photosynthesis Research}, 122, 121-158. \doi{10.1007/s11120-014-0024-6}
 }
 \seealso{
 \code{\link[=jip_test]{jip_test()}}

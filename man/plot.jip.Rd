@@ -7,15 +7,16 @@
 \method{plot}{jip}(
   x,
   def_pch = 19,
+  type = "p",
   alpha = 0.6,
   leg_bty = "n",
   leg_cex = 0.6,
   leg_point_cex = 0.9,
   legend_pos = "topleft",
   xlim = NULL,
-  ylim = c(0, 1.1),
+  ylim = NULL,
   xlab = "Time (ms)",
-  ylab = "Normalized fluorescence signal",
+  ylab = "Relative variable fluorescence (Vt)",
   col = NULL,
   log = "x",
   xmark = c(expression(10^{
@@ -35,6 +36,7 @@
   use_PAM = FALSE,
   add_leg = TRUE,
   add_grid = TRUE,
+  add_f0 = FALSE,
   grid_lty = 3,
   grid_col = "gray80",
   main = NULL,
@@ -53,6 +55,9 @@
 
 \item{def_pch}{Numeric/vector: Point character(s) for plotting (default: 19)}
 
+\item{type}{Character: Plot type passed to \code{points}, such as "p", "l",
+"b", or "o" (default: "p")}
+
 \item{alpha}{Numeric: Transparency degree of colors (0-1, default: 0.6)}
 
 \item{leg_bty}{Character: Box type for legend ("n" = no box, "o" = box, default: "n")}
@@ -67,11 +72,12 @@ Can be "topleft", "topright", "bottomleft", "bottomright", "top", "bottom",
 
 \item{xlim}{Numeric vector: Limits for the X axis (default: NULL, auto-calculated)}
 
-\item{ylim}{Numeric vector: Limits for the Y axis (default: c(0, 1.1) for better visibility)}
+\item{ylim}{Numeric vector: Limits for the Y axis (default: NULL, calculated
+from the data with a 5\% buffer)}
 
 \item{xlab}{Character: X axis label (default: "Time (ms)")}
 
-\item{ylab}{Character: Y axis label (default: "Normalized fluorescence signal")}
+\item{ylab}{Character: Y axis label (default: "Relative variable fluorescence (Vt)")}
 
 \item{col}{Character/vector: Custom colors for groups (default: NULL, uses palette.colors)}
 
@@ -88,6 +94,9 @@ use "" for no log axis)}
 \item{add_leg}{Logical: Whether to add legend (default: TRUE)}
 
 \item{add_grid}{Logical: Whether to add grid lines (default: TRUE)}
+
+\item{add_f0}{Logical: Whether to draw a reference line at the mean relative
+fluorescence at 20 microseconds (default: FALSE)}
 
 \item{grid_lty}{Numeric: Grid line type (default: 3, dashed)}
 
@@ -109,13 +118,11 @@ use "" for no log axis)}
 
 \item{label_offset}{Numeric: Offset for sample labels (default: 0.02)}
 
-\item{...}{Additional parameters passed to \code{plot} and \code{legend}}
+\item{...}{Additional graphical parameters passed only to \code{points}}
 }
 \description{
-A enhanced function to visualize JIP test data with improved
-customization, better default settings, and clearer data presentation.
-Graphical preview of all data curves in log axis (BLUE > 1.2.2) with
-normalized signals.
+Visualizes OJIP curves as relative variable fluorescence
+\eqn{V_t=(F_t-F_o)/(F_m-F_o)}, by default on a logarithmic time axis.
 }
 \examples{
 \dontrun{

@@ -13,11 +13,14 @@ r = jip_comp(dat, use_PAM = FALSE)
 
 # expected values recomputed independently
 Fv = 465 - 100
-Area = sum(diff(time_ms) * (DC[-1] + DC[-length(DC)]) / 2)
+area_time = c(0, time_ms)
+area_signal = c(100, DC)
+Area_lower = sum(diff(area_time) * (area_signal[-1] + area_signal[-length(area_signal)]) / 2)
+Area_upper = 465 * 1000 - Area_lower
 VJ = (200 - 100) / Fv
 VI = (420 - 100) / Fv
 MO = 4 * (125 - 105) / Fv
-Sm = Area / Fv
+Sm = Area_upper / Fv
 phi_Po = 1 - 100 / 465
 Psi_Eo = 1 - VJ
 delta_Ro = (1 - VI) / (1 - VJ)
@@ -34,6 +37,9 @@ assert(r$Fo %==% 100); assert(r$Fm %==% 465); assert(r$Fv %==% 365)
 assert(r$F20us %==% 100); assert(r$F50us %==% 105); assert(r$F300us %==% 125)
 assert(r$FJ %==% 200); assert(r$FI %==% 420); assert(r$FP %==% 465)
 assert(r$tFm %==% 1000)
+assert(r$Area_lower %==% round(Area_lower, 6))
+assert(r$Area_upper %==% round(Area_upper, 6))
+assert(abs(r$Area_lower + r$Area_upper - r$Fm * r$tFm) < 1e-6)
 assert(r$VJ %==% round(VJ, 6)); assert(r$VI %==% round(VI, 6))
 assert(r$MO %==% round(MO, 6)); assert(r$Sm %==% round(Sm, 6))
 assert(r$phi_Po %==% round(phi_Po, 6))
@@ -77,9 +83,12 @@ dat2 = data.frame(
   FLUOR = 0,
   stringsAsFactors = FALSE
 )
-r2 = jip_comp(dat2, use_PAM = FALSE)
-assert(r2$Fo %==% 100); assert(r2$F50us %==% 102); assert(r2$F100us %==% 102)
+assert(has_warning(jip_comp(dat2, use_PAM = FALSE)))
+r2 = suppressWarnings(jip_comp(dat2, use_PAM = FALSE))
+assert(r2$Fo %==% 100); assert(is.na(r2$F50us)); assert(is.na(r2$F100us))
 assert(r2$F300us %==% 106); assert(r2$FJ %==% 200); assert(r2$FI %==% 430)
+r2_unrestricted = jip_comp(dat2, use_PAM = FALSE, anchor_tolerance = Inf)
+assert(r2_unrestricted$F50us %==% 102); assert(r2_unrestricted$F100us %==% 102)
 assert(r2$Fm %==% 440); assert(r2$tFm %==% 100)
 
 # constant signal: Fv = 0 -> normalized parameters become NA, phi_Po = 0
@@ -92,6 +101,10 @@ r3 = jip_comp(dat3)
 assert(r3$Fo %==% 50); assert(r3$Fm %==% 50); assert(r3$Fv %==% 0)
 assert(is.na(r3$VJ) && is.na(r3$MO) && is.na(r3$Sm) && is.na(r3$PI_ABS))
 assert(r3$phi_Po %==% 0)
+
+# invalid tolerance -> error
+assert(has_error(jip_comp(dat, anchor_tolerance = -1)))
+assert(has_error(jip_comp(dat, anchor_tolerance = NA)))
 
 # missing columns -> error
 assert(has_error(jip_comp(data.frame(SOURCE = "x", MILLI_SEC = 1))))

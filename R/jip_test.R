@@ -13,6 +13,8 @@
 #'   default), it uses the continuous DC signal (`DC` column).
 #' @param verbose A logical value. If `TRUE`, the function will print the name
 #'   of each sample as it is being processed. Defaults to `FALSE`.
+#' @param anchor_tolerance Maximum relative time difference accepted when
+#'   locating OJIP characteristic points. Passed to [jip_comp()].
 #'
 #' @return A data frame containing the JIP-test parameters
 #'   for each sample. Each row represents a sample.
@@ -35,7 +37,7 @@
 #'
 #' @export
 
-jip_test = function(df, use_PAM = FALSE, verbose = FALSE) {
+jip_test = function(df, use_PAM = FALSE, verbose = FALSE, anchor_tolerance = 0.25) {
 
   # Input validation
   if (!is.data.frame(df)) {
@@ -62,7 +64,7 @@ jip_test = function(df, use_PAM = FALSE, verbose = FALSE) {
     # Extract data for the current sample
     sample_data = split_data[[source_name]]
     # Call jip_comp with the appropriate use_PAM value
-    jip_comp(sample_data, use_PAM = use_PAM)
+    jip_comp(sample_data, use_PAM = use_PAM, anchor_tolerance = anchor_tolerance)
   })
 
   # Combine all results into a single data frame

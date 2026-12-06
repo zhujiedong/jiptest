@@ -20,8 +20,8 @@ data frame includes the following columns:
 \itemize{
 \item \code{EVENT_ID}, \code{TRACE_NO}, \code{SECS}, \code{FLUOR}, \code{DC}, \code{PFD}, \code{REDMODAVG}, \code{CODE}: Original columns from the Excel file.
 \item \code{SOURCE}: The filename (without extension) from which the data was read.
-\item \code{NORM_FLUOR}: The \code{FLUOR} values normalized to the range 0-1
-\item \code{NORM_DC}: The \code{DC} values normalized to the range 0-1
+\item \code{NORM_FLUOR}: Relative variable fluorescence calculated from \code{FLUOR}
+\item \code{NORM_DC}: Relative variable fluorescence calculated from \code{DC}
 \item \code{MILLI_SEC}: The time in milliseconds, converted from \code{SECS}.
 }
 }
@@ -38,7 +38,10 @@ The function executes the following steps:
 \item \strong{Add Source}: Creates a \code{SOURCE} column with the filename (without extension).
 \item \strong{Validate Columns}: Checks for the presence of essential columns (\code{CODE}, \code{SECS}, \code{FLUOR}, \code{DC}).
 \item \strong{Filter Rows}: Retains only rows where \code{CODE} is in \code{code_filter}. Issues a warning if no rows match.
-\item \strong{Normalize Signals}: Computes \code{NORM_FLUOR} and \code{NORM_DC} by scaling the signals to 0-1.
+\item \strong{Normalize Signals}: Computes relative variable fluorescence
+\eqn{V_t=(F_t-F_o)/(F_m-F_o)}, using the observation closest to 20
+microseconds as \eqn{F_o} and the maximum recorded signal as \eqn{F_m}.
+Values are not clamped, so noisy points can fall slightly outside 0-1.
 \item \strong{Convert Time}: Converts time from seconds (\code{SECS}) to milliseconds (\code{MILLI_SEC}).
 \item \strong{Set Class}: Assigns the \code{jip} class to the data frame to enable specialized methods (e.g., \code{plot.jip}).
 }

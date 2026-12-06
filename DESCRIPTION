@@ -6,7 +6,7 @@ Authors@R:
 Description: Fast and reproducible analysis of OJIP induction curves
     measured with the LI-6800 portable photosynthesis system. Reads
     induction Excel files, computes JIP-test chlorophyll fluorescence
-    parameters (Tsimilli-Michael, 2019, Photosynthetica 57(SI): 90-107),
+    parameters (Tsimilli-Michael, 2020, Photosynthetica 58(SI): 275-292),
     and provides plotting, batch processing and reporting tools.
 License: MIT + file LICENSE
 Encoding: UTF-8

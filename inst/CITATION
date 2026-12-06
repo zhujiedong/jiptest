@@ -1,0 +1,9 @@
+bibentry(
+  bibtype = "Manual",
+  key = "jiptest2025",
+  title = "jiptest: JIP-Test Analysis of OJIP Fluorescence Transients",
+  author = person(given = "Jiedong", family = "Zhu"),
+  year = "2025",
+  note = "R package version 0.0.0.9000",
+  url = "https://github.com/zhujiedong/jiptest"
+)

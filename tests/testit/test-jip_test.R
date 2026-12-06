@@ -18,11 +18,14 @@ if (n_files == 0) {
   assert(nrow(res) %==% length(unique(all$SOURCE)))
   # key columns present
   assert(all(c("SOURCE", "Fo", "Fm", "Fv", "phi_Po", "PI_ABS", "PI_total",
-               "VJ", "VI", "MO", "Sm", "Area") %in% colnames(res)))
+               "VJ", "VI", "MO", "Sm", "Area_lower", "Area_upper") %in% colnames(res)))
   # biologically sane ranges
   assert(all(res$phi_Po > 0 & res$phi_Po < 1))
   assert(all(res$Fm > res$Fo))
   assert(all(res$PI_ABS > 0, na.rm = TRUE))
+  assert(all(res$Area_lower >= 0 & res$Area_upper >= 0))
+  assert(all(abs(res$Area_lower + res$Area_upper - res$Fm * res$tFm) < 1e-5))
+  assert(all(abs(res$Sm - res$Area_upper / res$Fv) < 1e-5))
 
   # DC vs PAM give different results
   res_pam = jip_test(all, use_PAM = TRUE)
@@ -55,6 +58,9 @@ if (n_files == 0) {
   png(td, width = 480, height = 360)
   p1 = plot(all, use_PAM = FALSE)
   p2 = plot(all, use_PAM = TRUE, show_labels = TRUE, legend_pos = "bottomright")
+  plot(all, cex = 1.2)
+  plot(all, type = "l")
+  plot(all, type = "o", add_f0 = TRUE)
   dev.off()
   unlink(td)
   # plot returns the (cleaned) data frame invisibly

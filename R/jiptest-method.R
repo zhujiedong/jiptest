@@ -1,12 +1,12 @@
 #' @title Plot JIP test data measured by LI-6800
 #'
-#' @description A enhanced function to visualize JIP test data with improved
-#' customization, better default settings, and clearer data presentation.
-#' Graphical preview of all data curves in log axis (BLUE > 1.2.2) with
-#' normalized signals.
+#' @description Visualizes OJIP curves as relative variable fluorescence
+#'   \eqn{V_t=(F_t-F_o)/(F_m-F_o)}, by default on a logarithmic time axis.
 #'
 #' @param x Data frame: files read by \code{read_induction} or \code{read_all_induction}
 #' @param def_pch Numeric/vector: Point character(s) for plotting (default: 19)
+#' @param type Character: Plot type passed to \code{points}, such as "p", "l",
+#'   "b", or "o" (default: "p")
 #' @param alpha Numeric: Transparency degree of colors (0-1, default: 0.6)
 #' @param legend_pos Character/numeric: Legend position (default: "topleft").
 #'   Can be "topleft", "topright", "bottomleft", "bottomright", "top", "bottom",
@@ -15,9 +15,10 @@
 #' @param leg_point_cex Numeric: Point size in legend (default: 0.9)
 #' @param leg_bty Character: Box type for legend ("n" = no box, "o" = box, default: "n")
 #' @param xlim Numeric vector: Limits for the X axis (default: NULL, auto-calculated)
-#' @param ylim Numeric vector: Limits for the Y axis (default: c(0, 1.1) for better visibility)
+#' @param ylim Numeric vector: Limits for the Y axis (default: NULL, calculated
+#'   from the data with a 5% buffer)
 #' @param xlab Character: X axis label (default: "Time (ms)")
-#' @param ylab Character: Y axis label (default: "Normalized fluorescence signal")
+#' @param ylab Character: Y axis label (default: "Relative variable fluorescence (Vt)")
 #' @param col Character/vector: Custom colors for groups (default: NULL, uses palette.colors)
 #' @param log Character: Logarithmic axis ("x" for X-axis only, default: "x";
 #'   use "" for no log axis)
@@ -27,6 +28,8 @@
 #'   (default: FALSE)
 #' @param add_leg Logical: Whether to add legend (default: TRUE)
 #' @param add_grid Logical: Whether to add grid lines (default: TRUE)
+#' @param add_f0 Logical: Whether to draw a reference line at the mean relative
+#'   fluorescence at 20 microseconds (default: FALSE)
 #' @param grid_lty Numeric: Grid line type (default: 3, dashed)
 #' @param grid_col Character: Grid line color (default: "gray80")
 #' @param main Character: Plot title (default: NULL)
@@ -37,7 +40,7 @@
 #' @param show_labels Logical: Whether to show sample labels next to curves (default: FALSE)
 #' @param label_cex Numeric: Size of sample labels (default: 0.7)
 #' @param label_offset Numeric: Offset for sample labels (default: 0.02)
-#' @param ... Additional parameters passed to \code{plot} and \code{legend}
+#' @param ... Additional graphical parameters passed only to \code{points}
 #'
 #' @importFrom graphics points abline legend text axis grid par
 #' @importFrom grDevices palette.colors adjustcolor
@@ -61,15 +64,16 @@
 
 plot.jip = function(x,
                      def_pch = 19,
+                     type = "p",
                      alpha = 0.6,
                      leg_bty = "n",
                      leg_cex = 0.6,
                      leg_point_cex = 0.9,
                      legend_pos = "topleft",
                      xlim = NULL,
-                     ylim = c(0, 1.1),  # Extended for better visibility
+                     ylim = NULL,
                      xlab = "Time (ms)",
-                     ylab = "Normalized fluorescence signal",
+                     ylab = "Relative variable fluorescence (Vt)",
                      col = NULL,
                      log = "x",
                      xmark = c(expression(10^{-3}), expression(10^{-2}), expression(10^{-1}),
@@ -78,6 +82,7 @@ plot.jip = function(x,
                      use_PAM = FALSE,
                      add_leg = TRUE,
                      add_grid = TRUE,
+                     add_f0 = FALSE,
                      grid_lty = 3,
                      grid_col = "gray80",
                      main = NULL,
@@ -95,6 +100,15 @@ plot.jip = function(x,
   # --------------------------
   if (!is.data.frame(x)) {
     stop("x must be a data frame from read_induction or read_all_induction")
+  }
+  if (!is.logical(use_PAM) || length(use_PAM) != 1 || is.na(use_PAM)) {
+    stop("`use_PAM` must be a single logical value (TRUE or FALSE).")
+  }
+  if (!is.character(type) || length(type) != 1 || is.na(type)) {
+    stop("`type` must be a single character value accepted by points().")
+  }
+  if (!is.logical(add_f0) || length(add_f0) != 1 || is.na(add_f0)) {
+    stop("`add_f0` must be a single logical value (TRUE or FALSE).")
   }
   
   # Check required columns
@@ -119,6 +133,7 @@ plot.jip = function(x,
   # --------------------------
   x$SOURCE = as.factor(x$SOURCE)
   groups = levels(x$SOURCE)
+  group_data = split(x, x$SOURCE)
   n_groups = length(groups)
   
   # --------------------------
@@ -164,11 +179,12 @@ plot.jip = function(x,
     }
   }
 
-  # Y axis limits (auto-adjust if needed)
+  # Y axis limits retain negative Vt values caused by noise or poor curves
   if (is.null(ylim)) {
-    y_min = min(x[[signal_col]], na.rm = TRUE) * 0.9
-    y_max = max(x[[signal_col]], na.rm = TRUE) * 1.1
-    ylim = c(max(y_min, 0), y_max)  # Ensure y >= 0
+    y_range = range(x[[signal_col]], na.rm = TRUE)
+    y_pad = diff(y_range) * 0.05
+    if (y_pad == 0) y_pad = 0.05
+    ylim = y_range + c(-y_pad, y_pad)
   }
 
   # --------------------------
@@ -202,8 +218,7 @@ plot.jip = function(x,
     lwd = line_width,
     xaxt = "n",
     main = main,
-    type = "n",  # Initialize empty plot first for better control
-    ...
+    type = "n"  # Initialize empty plot first for better control
   )
 
   # Add grid (improved visibility)
@@ -221,15 +236,20 @@ plot.jip = function(x,
 
   # Add data points (plot group by group for better control)
   for (i in seq_along(groups)) {
-    group_data = x[x$SOURCE == groups[i], ]
-    points(
-      x = group_data$MILLI_SEC,
-      y = group_data[[signal_col]],
-      col = col[i],
-      pch = pch_vec[i],
-      lwd = line_width,
-      ...
-    )
+    curve_data = group_data[[i]]
+    run_id = cumsum(c(TRUE, diff(curve_data$MILLI_SEC) < 0))
+    curve_runs = split(curve_data, run_id)
+    for (run_data in curve_runs) {
+      points(
+        x = run_data$MILLI_SEC,
+        y = run_data[[signal_col]],
+        col = col[i],
+        pch = pch_vec[i],
+        lwd = line_width,
+        type = type,
+        ...
+      )
+    }
   }
 
   # --------------------------
@@ -240,8 +260,7 @@ plot.jip = function(x,
     at = xat,
     labels = xmark,
     las = 1,  # Horizontal axis labels
-    tcl = -0.5,  # Tick length
-    ...
+    tcl = -0.5  # Tick length
   )
 
   # --------------------------
@@ -261,15 +280,16 @@ plot.jip = function(x,
       x = legend_pos,
       legend = groups,
       col = col,
-      pch = pch_vec,
+      pch = if (type %in% c("p", "b", "o")) pch_vec else NULL,
+      lty = if (type %in% c("l", "b", "o")) 1 else 0,
+      lwd = line_width,
       cex = leg_cex,
       pt.cex = leg_point_cex,
       pt.lwd = line_width,
       bty = leg_bty,
       bg = if (leg_bty == "o") adjustcolor("white", alpha.f = 0.8) else NA,
       box.lwd = if (leg_bty == "o") 1 else 0,
-      inset = 0.02,  # Small inset to prevent legend from being cut off
-      ...
+      inset = 0.02  # Small inset to prevent legend from being cut off
     )
   }
 
@@ -278,17 +298,16 @@ plot.jip = function(x,
   # --------------------------
   if (show_labels) {
     for (i in seq_along(groups)) {
-      group_data = x[x$SOURCE == groups[i], ]
+      curve_data = group_data[[i]]
       # Place label at the last data point (or maximum time point)
-      label_point = group_data[which.max(group_data$MILLI_SEC), ]
+      label_point = curve_data[which.max(curve_data$MILLI_SEC), ]
       text(
         x = label_point$MILLI_SEC,
         y = label_point[[signal_col]] + label_offset,
         labels = groups[i],
         cex = label_cex,
         col = col[i],
-        adj = 0,  # Left-align text
-        ...
+        adj = 0  # Left-align text
       )
     }
   }
@@ -296,10 +315,10 @@ plot.jip = function(x,
   # --------------------------
   # Add Reference Lines (Optional)
   # --------------------------
-  # Add F0 reference line (dashed gray): fluorescence at the earliest time per group
-  first_idx = tapply(seq_len(nrow(x)), x$SOURCE, function(ii) ii[which.min(x$MILLI_SEC[ii])])
-  f0_values = x[[signal_col]][first_idx]
-  if (all(is.finite(f0_values))) {
+  if (add_f0) {
+    f0_values = vapply(group_data, function(curve_data) {
+      curve_data[[signal_col]][which.min(abs(curve_data$MILLI_SEC - 0.02))]
+    }, numeric(1))
     abline(h = mean(f0_values), col = adjustcolor("gray50", alpha.f = 0.5), lty = 2, lwd = 0.8)
     text(x = max(xlim), y = mean(f0_values), labels = "F0",
          col = adjustcolor("gray50", alpha.f = 0.7), cex = 0.7, adj = 1)
