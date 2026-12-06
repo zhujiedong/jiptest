@@ -2,5 +2,6 @@
 ^\.Rproj\.user$
 ^LICENSE\.md$
 ^README\.Rmd$
+^README\.zh-CN\.Rmd$
 ^README\.html$
 ^references\.bib$
