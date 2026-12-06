@@ -65,9 +65,9 @@ The absolute intensities differ between these signals, so absolute
 `Area_lower` and `Area_upper` values should not be compared directly
 across signal types. The first modulated value at an actinic transition
 can be spurious because its computation can span different illumination
-steps. If the first observation is the curve maximum, inspect the raw
-data and the instrument’s despike processing rather than accepting that
-point as a reliable $F_M$ ([LI-COR Biosciences 2026](#ref-LICOR2026)).
+steps. If obvious anomalies are present, first check the experimental
+design, measurement procedures, and instrument status; do not directly
+use the resulting $F_M$ ([LI-COR Biosciences 2026](#ref-LICOR2026)).
 
 ## Basic parameters and normalisation
 
